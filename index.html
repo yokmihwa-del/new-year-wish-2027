@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027 정미년 3D 새해 소원 힐링 광장</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #070b18;
+            font-family: 'Noto Sans KR', sans-serif;
+            color: #f8fafc;
+            user-select: none;
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+        .glass {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        .glass-btn {
+            background: rgba(30, 41, 59, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            transition: all 0.18s ease;
+        }
+        .glass-btn:hover { background: rgba(51, 65, 85, 0.9); }
+        .glass-btn.active {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.9), rgba(234, 88, 12, 0.9));
+            border-color: rgba(253, 224, 71, 0.8);
+            color: #fff;
+        }
+        .serif { font-family: 'Noto Serif KR', serif; }
+        .scroll-thin::-webkit-scrollbar { width: 5px; }
+        .scroll-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
+    </style>
+</head>
+<body>
+    <!-- 3D 캔버스 -->
+    <div id="canvas-wrap" class="fixed inset-0 w-full h-full"></div>
+
+    <!-- 상단 바 -->
+    <div class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="glass rounded-2xl px-3 py-2 flex items-center gap-2">
+                <span class="text-amber-300 text-sm font-bold">🏮 2027 소원 광장</span>
+                <span id="online-badge" class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full px-2 py-0.5">로컬 체험</span>
+            </div>
+            <button id="btn-channel" class="glass-btn rounded-xl px-2.5 py-2 text-xs text-slate-100">🌐 제1광장</button>
+        </div>
+
+        <!-- 카메라 뷰 프리셋 -->
+        <div class="glass rounded-2xl p-1 flex items-center gap-1 pointer-events-auto">
+            <button class="view-btn glass-btn active rounded-xl px-2.5 py-1.5 text-[11px]" data-view="third">🚶 기본</button>
+            <button class="view-btn glass-btn rounded-xl px-2.5 py-1.5 text-[11px]" data-view="sky">🌌 하늘보기</button>
+            <button class="view-btn glass-btn rounded-xl px-2.5 py-1.5 text-[11px]" data-view="first">👀 1인칭</button>
+            <button class="view-btn glass-btn rounded-xl px-2.5 py-1.5 text-[11px]" data-view="camp">🔥 모닥불</button>
+            <button class="view-btn glass-btn rounded-xl px-2.5 py-1.5 text-[11px]" data-view="top">🦅 탑뷰</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+            <button id="btn-wish-list" class="glass-btn rounded-xl px-3 py-2 text-xs">📜 소원 모아보기</button>
+            <button id="btn-screenshot" class="glass-btn rounded-xl px-3 py-2 text-xs">📷 스샷</button>
+            <button id="btn-toggle-ui" class="glass-btn rounded-xl px-3 py-2 text-xs">UI 접기</button>
+        </div>
+    </div>
+
+    <!-- 다른 사람 풍등 알림 토스트 -->
+    <div id="sky-alert" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 glass rounded-2xl px-4 py-2.5 flex items-center gap-3 text-xs">
+        <span id="sky-alert-text">누군가 소원 풍등을 하늘에 띄웠어요 ✨</span>
+        <button id="btn-sky-alert-look" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg px-2.5 py-1">하늘 보기</button>
+    </div>
+
+    <!-- 일반 토스트 -->
+    <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-40 glass rounded-full px-4 py-2 text-xs text-amber-200"></div>
+
+    <!-- 우측 접이식 컨트롤 패널 -->
+    <aside id="side-panel" class="fixed right-3 top-16 bottom-20 w-72 max-w-[90vw] z-20 glass rounded-2xl flex flex-col overflow-hidden">
+        <div class="grid grid-cols-3 border-b border-white/10 text-xs">
+            <button class="tab-btn active py-2.5 font-semibold text-amber-300 border-b-2 border-amber-400" data-tab="lantern">🏮 풍등</button>
+            <button class="tab-btn py-2.5 text-slate-300" data-tab="board">💌 편지</button>
+            <button class="tab-btn py-2.5 text-slate-300" data-tab="char">🧸 캐릭터</button>
+        </div>
+
+        <!-- 풍등 탭 -->
+        <div id="tab-lantern" class="tab-pane p-3.5 overflow-y-auto scroll-thin flex-1 text-xs">
+            <div class="text-amber-200 font-semibold mb-1">소원 풍등 날리기</div>
+            <p class="text-[11px] text-slate-300 mb-2.5">1인당 최대 5개까지 하늘에 띄울 수 있어요. (내 풍등은 금빛 고리로 구분됩니다)</p>
+            <textarea id="lantern-wish-input" maxlength="100" rows="3" placeholder="2027년 정미년에 이루고 싶은 소원을 적어주세요..." class="w-full rounded-xl bg-slate-900/70 border border-white/15 p-2.5 text-xs text-white focus:outline-none focus:border-amber-400 mb-2.5"></textarea>
+            <div class="text-[11px] text-slate-300 mb-1.5">풍등 빛깔</div>
+            <div class="flex gap-2 mb-3">
+                <button class="lantern-color w-7 h-7 rounded-full border-2 border-white bg-amber-400" data-color="#fbbf24"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-rose-400" data-color="#fb7185"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-sky-300" data-color="#7dd3fc"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-emerald-300" data-color="#6ee7b7"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-violet-300" data-color="#c4b5fd"></button>
+            </div>
+            <button id="btn-launch-lantern" class="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold py-2.5 text-xs shadow-lg">✨ 소원 풍등 날리기</button>
+            <div id="my-lantern-count" class="text-[11px] text-slate-400 mt-2 text-right">내 풍등: 0 / 5</div>
+        </div>
+
+        <!-- 편지 게시판 탭 -->
+        <div id="tab-board" class="tab-pane hidden p-3.5 overflow-y-auto scroll-thin flex-1 text-xs">
+            <div class="text-amber-200 font-semibold mb-1">3D 나무 편지지 게시판</div>
+            <p class="text-[11px] text-slate-300 mb-2.5">1인당 최대 5장까지 게시판에 남길 수 있어요.</p>
+            <textarea id="note-input" maxlength="140" rows="3" placeholder="따뜻한 새해 덕담이나 소원을 남겨보세요..." class="w-full rounded-xl bg-slate-900/70 border border-white/15 p-2.5 text-xs text-white focus:outline-none focus:border-amber-400 mb-2.5"></textarea>
+            <div class="text-[11px] text-slate-300 mb-1.5">편지지 스타일</div>
+            <div class="flex flex-wrap gap-1.5 mb-3">
+                <button class="note-style glass-btn active rounded-lg px-2 py-1 text-[11px]" data-style="hanji">전통 한지</button>
+                <button class="note-style glass-btn rounded-lg px-2 py-1 text-[11px]" data-style="night">별밤 금박</button>
+                <button class="note-style glass-btn rounded-lg px-2 py-1 text-[11px]" data-style="peach">복숭아꽃</button>
+                <button class="note-style glass-btn rounded-lg px-2 py-1 text-[11px]" data-style="gold">정미년 황금</button>
+            </div>
+            <button id="btn-post-note" class="w-full rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-white font-bold py-2.5 text-xs shadow-lg">💌 게시판에 붙이기</button>
+            <div id="my-note-count" class="text-[11px] text-slate-400 mt-2 text-right">내 편지: 0 / 5</div>
+        </div>
+
+        <!-- 캐릭터 커스텀 탭 -->
+        <div id="tab-char" class="tab-pane hidden p-3.5 overflow-y-auto scroll-thin flex-1 text-xs">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-amber-200 font-semibold">내 캐릭터 꾸미기</span>
+                <button id="btn-random-char" class="glass-btn rounded-lg px-2 py-1 text-[11px] text-amber-200">🎲 전체랜덤</button>
+            </div>
+
+            <div class="flex gap-1.5 mb-3">
+                <input id="nickname-input" maxlength="12" type="text" class="flex-1 rounded-xl bg-slate-900/70 border border-white/15 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" placeholder="닉네임">
+                <button id="btn-random-nick" class="glass-btn rounded-xl px-2.5 text-[11px]">🎲</button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 mb-3 text-[10px] text-center text-slate-300">
+                <label class="flex flex-col items-center gap-1">피부<input id="color-skin" type="color" value="#ffe0c7" class="w-8 h-6 rounded cursor-pointer bg-transparent"></label>
+                <label class="flex flex-col items-center gap-1">머리<input id="color-hair" type="color" value="#2f2622" class="w-8 h-6 rounded cursor-pointer bg-transparent"></label>
+                <label class="flex flex-col items-center gap-1">상의<input id="color-clothes" type="color" value="#f59e0b" class="w-8 h-6 rounded cursor-pointer bg-transparent"></label>
+                <label class="flex flex-col items-center gap-1">하의<input id="color-pants" type="color" value="#334155" class="w-8 h-6 rounded cursor-pointer bg-transparent"></label>
+            </div>
+
+            <div class="mb-2.5">
+                <div class="text-[11px] text-slate-300 mb-1">체형</div>
+                <div class="flex flex-wrap gap-1">
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="bodyType" data-val="slim">아담함</button>
+                    <button class="opt-btn glass-btn active rounded-lg px-2 py-1 text-[11px]" data-key="bodyType" data-val="normal">기본</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="bodyType" data-val="broad">든든함</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="bodyType" data-val="tall">늘씬함</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="bodyType" data-val="chubby">통통함</button>
+                </div>
+            </div>
+
+            <div class="mb-2.5">
+                <div class="text-[11px] text-slate-300 mb-1">옷 종류</div>
+                <div class="flex flex-wrap gap-1">
+                    <button class="opt-btn glass-btn active rounded-lg px-2 py-1 text-[11px]" data-key="outfit" data-val="hanbok">한복</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="outfit" data-val="coat">롱코트</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="outfit" data-val="hoodie">후드티</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="outfit" data-val="cape">망토</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="outfit" data-val="cardigan">가디건</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="outfit" data-val="sweater">니트</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="outfit" data-val="padding">롱패딩</button>
+                </div>
+            </div>
+
+            <div class="mb-2.5">
+                <div class="text-[11px] text-slate-300 mb-1">헤어스타일</div>
+                <div class="flex flex-wrap gap-1">
+                    <button class="opt-btn glass-btn active rounded-lg px-2 py-1 text-[11px]" data-key="hairStyle" data-val="bob">단발</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="hairStyle" data-val="long">장발</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="hairStyle" data-val="spiky">뾰족</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="hairStyle" data-val="twin">양갈래</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="hairStyle" data-val="bun">당고</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="hairStyle" data-val="perm">폭신파마</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="hairStyle" data-val="wave">웨이브</button>
+                </div>
+            </div>
+
+            <div class="mb-2.5">
+                <div class="text-[11px] text-slate-300 mb-1">액세서리</div>
+                <div class="flex flex-wrap gap-1">
+                    <button class="opt-btn glass-btn active rounded-lg px-2 py-1 text-[11px]" data-key="accessory" data-val="none">없음</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="accessory" data-val="sheep">2027 양뿔</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="accessory" data-val="cat">고양이귀</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="accessory" data-val="crown">별빛왕관</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="accessory" data-val="ribbon">왕리본</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="accessory" data-val="glasses">동글안경</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="accessory" data-val="headset">헤드셋</button>
+                </div>
+            </div>
+
+            <div class="mb-2.5">
+                <div class="text-[11px] text-slate-300 mb-1">표정</div>
+                <div class="flex flex-wrap gap-1">
+                    <button class="opt-btn glass-btn active rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="smile">미소</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="happy">눈웃음</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="laugh">활짝웃음</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="calm">평온</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="wink">윙크</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="sparkle">반짝임</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="shy">수줍음</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="heart">하트눈</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="surprised">놀람</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="proud">뿌듯</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="pout">뾰로통</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="expression" data-val="sleepy">졸림</button>
+                </div>
+            </div>
+
+            <div>
+                <div class="text-[11px] text-slate-300 mb-1">손 소품</div>
+                <div class="flex flex-wrap gap-1">
+                    <button class="opt-btn glass-btn active rounded-lg px-2 py-1 text-[11px]" data-key="prop" data-val="none">없음</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="prop" data-val="lantern">미니등불</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="prop" data-val="wand">별요술봉</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="prop" data-val="cup">머그컵</button>
+                    <button class="opt-btn glass-btn rounded-lg px-2 py-1 text-[11px]" data-key="prop" data-val="candy">별사탕</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 하단 감정표현 바 & 이동 안내 -->
+    <div id="bottom-bar" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
+        <div class="glass rounded-2xl p-1 flex items-center gap-1 pointer-events-auto">
+            <button class="emote-btn glass-btn rounded-xl px-2.5 py-1.5 text-xs" data-emote="pray">🙏 기도</button>
+            <button class="emote-btn glass-btn rounded-xl px-2.5 py-1.5 text-xs" data-emote="wave">👋 인사</button>
+            <button class="emote-btn glass-btn rounded-xl px-2.5 py-1.5 text-xs" data-emote="cheer">🎉 환호</button>
+            <button class="emote-btn glass-btn rounded-xl px-2.5 py-1.5 text-xs" data-emote="sit">🪑 앉기</button>
+            <button class="emote-btn glass-btn rounded-xl px-2.5 py-1.5 text-xs" data-emote="dance">💃 춤</button>
+        </div>
+        <div id="move-hint" class="text-[10px] text-slate-300/80 glass rounded-full px-3 py-0.5">WASD/한글 ㅈㅁㄴㅇ/방향키 이동 · 바닥 클릭 이동 · 드래그 회전 · 풍등/쪽지 클릭 보기</div>
+    </div>
+
+    <!-- 풍등/편지 상세 및 수정 모달 -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-md w-full p-5 relative">
+            <div class="flex items-center justify-between mb-3">
+                <span id="detail-badge" class="text-xs font-bold text-amber-300">🏮 소원 풍등</span>
+                <button id="detail-close" class="glass-btn rounded-full w-7 h-7 text-xs">✕</button>
+            </div>
+            <p id="detail-text" class="serif text-lg text-amber-50 leading-relaxed whitespace-pre-wrap mb-4"></p>
+            <textarea id="detail-edit-input" maxlength="140" rows="3" class="hidden w-full rounded-xl bg-slate-900/80 border border-amber-400/50 p-2.5 text-sm text-white mb-3"></textarea>
+            <div class="flex items-center justify-between text-xs text-slate-300">
+                <span id="detail-meta"></span>
+                <div class="flex gap-1.5">
+                    <button id="detail-look" class="hidden glass-btn rounded-lg px-2.5 py-1 text-[11px] text-amber-200">풍등 보기</button>
+                    <button id="detail-edit" class="hidden glass-btn rounded-lg px-2.5 py-1 text-[11px]">✏️ 수정</button>
+                    <button id="detail-save" class="hidden bg-amber-500 text-slate-950 font-bold rounded-lg px-2.5 py-1 text-[11px]">저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 소원 모아보기 모달 -->
+    <div id="list-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-lg w-full max-h-[80vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between p-4 border-b border-white/10">
+                <span class="font-bold text-amber-200 text-sm">📜 광장 소원 모아보기</span>
+                <button id="list-close" class="glass-btn rounded-full w-7 h-7 text-xs">✕</button>
+            </div>
+            <div class="grid grid-cols-2 border-b border-white/10 text-xs">
+                <button class="list-tab active py-2 font-semibold text-amber-300 border-b-2 border-amber-400" data-ltab="lantern">🏮 하늘의 풍등</button>
+                <button class="list-tab py-2 text-slate-300" data-ltab="note">💌 게시판 편지지</button>
+            </div>
+            <div id="list-body" class="p-4 overflow-y-auto scroll-thin flex-1 space-y-2 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- 서버(채널) 선택 모달 -->
+    <div id="channel-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass rounded-3xl max-w-sm w-full p-5">
+            <div class="flex items-center justify-between mb-3">
+                <span class="font-bold text-amber-200 text-sm">🌐 광장 채널 선택</span>
+                <button id="channel-close" class="glass-btn rounded-full w-7 h-7 text-xs">✕</button>
+            </div>
+            <div class="space-y-2 text-xs">
+                <button class="ch-btn w-full glass-btn rounded-xl p-3 text-left" data-ch="ch1" data-name="제1광장">🌙 <b>제1광장</b> · 달빛터</button>
+                <button class="ch-btn w-full glass-btn rounded-xl p-3 text-left" data-ch="ch2" data-name="제2광장">✨ <b>제2광장</b> · 별빛언덕</button>
+                <button class="ch-btn w-full glass-btn rounded-xl p-3 text-left" data-ch="ch3" data-name="제3광장">🔥 <b>제3광장</b> · 온기마을</button>
+                <button class="ch-btn w-full glass-btn rounded-xl p-3 text-left" data-ch="ch4" data-name="제4광장">💧 <b>제4광장</b> · 소원호수</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // ===== 유틸리티 & 보안 필터 =====
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+        const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', 'ㅂㅅ', '개새끼', '존나', 'ㅈㄴ', '꺼져', '죽어', 'fuck', 'shit', 'bitch'];
+        function filterBadWords(text) {
+            let clean = String(text || '').trim();
+            for (const w of BAD_WORDS) {
+                const re = new RegExp(w, 'gi');
+                clean = clean.replace(re, '★'.repeat(w.length));
+            }
+            return clean;
+        }
+        function randomNickname() {
+            const adj = ['포근한', '별빛', '달빛', '따뜻한', '설레는', '행복한', '고운'];
+            const noun = ['양', '여행자', '산책자', '소원지기', '별지기', '등불'];
+            return `${adj[Math.floor(Math.random() * adj.length)]}${noun[Math.floor(Math.random() * noun.length)]}_${Math.floor(10 + Math.random() * 89)}`;
+        }
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        // ===== 상태 변수 =====
+        const myUid = localStorage.getItem('wish_uid') || ('u_' + Math.random().toString(36).slice(2, 10));
+        localStorage.setItem('wish_uid', myUid);
+
+        let currentChannel = 'ch1';
+        let selectedLanternColor = '#fbbf24';
+        let selectedNoteStyle = 'hanji';
+        let cameraViewMode = 'third';
+        let activeEmote = 'none';
+        let emoteUntil = 0;
+        let lastActionTime = 0;
+        let moveTarget = null;
+        let skyFocusPos = new THREE.Vector3(0, 14, 0);
+        let activeSkyLantern = null;
+        let skyTrackUntil = 0;
+        let fpYaw = 0, fpPitch = 0.08, isFpDragging = false, lastPx = 0, lastPy = 0;
+
+        const myProfile = Object.assign({
+            nickname: randomNickname(),
+            skin: '#ffe0c7',
+            hair: '#2f2622',
+            clothes: '#f59e0b',
+            pants: '#334155',
+            bodyType: 'normal',
+            outfit: 'hanbok',
+            hairStyle: 'bob',
+            accessory: 'none',
+            expression: 'smile',
+            prop: 'none'
+        }, JSON.parse(localStorage.getItem('wish_profile') || '{}'));
+
+        function saveProfile() {
+            localStorage.setItem('wish_profile', JSON.stringify(myProfile));
+        }
+
+        let skyLanterns = JSON.parse(localStorage.getItem('wish_lanterns_' + currentChannel) || 'null') || [
+            { id: 'demo1', ownerUid: 'sys', author: '별빛지기', text: '2027년 정미년, 모두가 평안하고 행복한 한 해가 되길 바랍니다.', color: '#fbbf24', baseX: -12, baseZ: -18, targetY: 16, phase: 0.4, speed: 0.65, y: 16, ts: Date.now() - 600000 },
+            { id: 'demo2', ownerUid: 'sys', author: '달빛산책', text: '소중한 사람들과 건강하게 웃는 날이 가득하길!', color: '#fb7185', baseX: 15, baseZ: -24, targetY: 20, phase: 1.8, speed: 0.55, y: 20, ts: Date.now() - 300000 }
+        ];
+        let boardNotes = JSON.parse(localStorage.getItem('wish_notes_' + currentChannel) || 'null') || [
+            { id: 'n1', ownerUid: 'sys', author: '광장지기', text: '새해 복 많이 받으세요!\n풍등을 날리고 밤하늘을 함께 올려다봐요.', style: 'hanji', ts: Date.now() - 500000 }
+        ];
+        const MAX_LANTERNS = 60;
+        const lanternMeshes = new Map();
+        const noteMeshes = [];
+
+        // ===== Three.js 씬 초기화 =====
+        const wrap = document.getElementById('canvas-wrap');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x070b18);
+        scene.fog = new THREE.FogExp2(0x0b1226, 0.0085);
+
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 300);
+        camera.position.set(0, 7.5, 18);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        wrap.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI * 0.49;
+        controls.minDistance = 4;
+        controls.maxDistance = 55;
+        controls.target.set(0, 1.8, 0);
+
+        // 조명
+        scene.add(new THREE.AmbientLight(0x8fa8d8, 0.65));
+        const moonLight = new THREE.DirectionalLight(0xdbeafe, 0.85);
+        moonLight.position.set(-25, 42, -30);
+        scene.add(moonLight);
+        const fireLight = new THREE.PointLight(0xff922b, 2.2, 22);
+        fireLight.position.set(0, 1.8, 0);
+        scene.add(fireLight);
+
+        // 바닥 (넓은 광장)
+        const ground = new THREE.Mesh(
+            new THREE.CircleGeometry(90, 64),
+            new THREE.MeshStandardMaterial({ color: 0x182538, roughness: 0.95 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        scene.add(ground);
+
+        // 달빛 연못
+        const pond = new THREE.Mesh(
+            new THREE.CircleGeometry(14, 40),
+            new THREE.MeshStandardMaterial({ color: 0x1d4e89, roughness: 0.15, metalness: 0.4 })
+        );
+        pond.rotation.x = -Math.PI / 2;
+        pond.position.set(-22, 0.04, -18);
+        scene.add(pond);
+
+        // 보름달 & 별
+        const moon = new THREE.Mesh(
+            new THREE.SphereGeometry(5.5, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+        );
+        moon.position.set(-38, 48, -95);
+        scene.add(moon);
+
+        const starGeo = new THREE.BufferGeometry();
+        const starPts = [];
+        for (let i = 0; i < 650; i++) {
+            const r = 100 + Math.random() * 80;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.random() * Math.PI * 0.44;
+            starPts.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi) + 8, r * Math.sin(phi) * Math.sin(theta));
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPts, 3));
+        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfef9c3, size: 0.55 })));
+
+        // 중앙 모닥불
+        const fireGroup = new THREE.Group();
+        const logMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+        for (let i = 0; i < 4; i++) {
+            const log = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.8, 8), logMat);
+            log.rotation.z = Math.PI / 2;
+            log.rotation.y = (i * Math.PI) / 4;
+            log.position.y = 0.14;
+            fireGroup.add(log);
+        }
+        const flame = new THREE.Mesh(
+            new THREE.ConeGeometry(0.55, 1.35, 8),
+            new THREE.MeshBasicMaterial({ color: 0xff922b })
+        );
+        flame.position.y = 0.8;
+        fireGroup.add(flame);
+        scene.add(fireGroup);
+
+        // 소나무 군락
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 1 });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.9 });
+        for (let i = 0; i < 26; i++) {
+            const ang = (i / 26) * Math.PI * 2 + Math.random() * 0.2;
+            const dist = 28 + Math.random() * 38;
+            const tx = Math.cos(ang) * dist;
+            const tz = Math.sin(ang) * dist;
+            const tree = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.5, 7), trunkMat);
+            trunk.position.y = 1.25;
+            const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3.8, 7), leafMat);
+            c1.position.y = 3.8;
+            const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 7), leafMat);
+            c2.position.y = 5.6;
+            tree.add(trunk, c1, c2);
+            tree.position.set(tx, 0, tz);
+            scene.add(tree);
+        }
+
+        // 3D 나무 편지지 게시판
+        const boardGroup = new THREE.Group();
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 });
+        const postL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.8, 0.28), woodMat);
+        postL.position.set(-3.2, 1.9, 0);
+        const postR = postL.clone(); postR.position.x = 3.2;
+        const boardPanel = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.0, 0.2), new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.9 }));
+        boardPanel.position.set(0, 2.4, 0);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.35, 1.2), new THREE.MeshStandardMaterial({ color: 0x3b2818, roughness: 0.9 }));
+        roof.position.set(0, 4.05, 0);
+        boardGroup.add(postL, postR, boardPanel, roof);
+        boardGroup.position.set(12, 0, -6);
+        boardGroup.rotation.y = -0.55;
+        scene.add(boardGroup);
+
+        function rebuildBoardNotes() {
+            noteMeshes.forEach(m => boardGroup.remove(m));
+            noteMeshes.length = 0;
+            const styleColors = { hanji: 0xfef3c7, night: 0x1e293b, peach: 0xfce7f3, gold: 0xfde68a };
+            boardNotes.slice(-10).forEach((note, idx) => {
+                const col = idx % 5;
+                const row = Math.floor(idx / 5);
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.95, 1.05, 0.05),
+                    new THREE.MeshStandardMaterial({ color: styleColors[note.style] || 0xfef3c7, roughness: 0.6 })
+                );
+                mesh.position.set(-2.2 + col * 1.1, 3.0 - row * 1.25, 0.14);
+                mesh.userData = { type: 'note', data: note };
+                boardGroup.add(mesh);
+                noteMeshes.push(mesh);
+            });
+        }
+
+        // 바닥 클릭 표시 링
+        const clickRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.45, 0.6, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+        );
+        clickRing.rotation.x = -Math.PI / 2;
+        clickRing.position.y = 0.06;
+        scene.add(clickRing);
+
+        // ===== 캐릭터 생성 (귀여운 표정 + 부드러운 체형/헤어 + 디테일한 기도 자세) =====
+        function createFaceTexture(expr) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, 256, 256);
+
+            // 볼터치 (수줍음·활짝웃음·하트눈일 때 더 진하게)
+            const blushAlpha = (expr === 'shy' || expr === 'heart') ? 0.5 : (expr === 'happy' || expr === 'laugh') ? 0.38 : 0.25;
+            ctx.fillStyle = `rgba(251, 130, 155, ${blushAlpha})`;
+            ctx.beginPath(); ctx.ellipse(68, 156, 24, 14, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(188, 156, 24, 14, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.strokeStyle = '#3b261d';
+            ctx.fillStyle = '#3b261d';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 눈썹
+            ctx.lineWidth = 6;
+            if (expr === 'surprised') {
+                ctx.beginPath(); ctx.arc(88, 96, 14, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+                ctx.beginPath(); ctx.arc(168, 96, 14, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+            } else if (expr === 'pout') {
+                ctx.beginPath(); ctx.moveTo(72, 98); ctx.lineTo(104, 108); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(184, 98); ctx.lineTo(152, 108); ctx.stroke();
+            } else if (expr === 'proud') {
+                ctx.beginPath(); ctx.moveTo(72, 106); ctx.lineTo(102, 100); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(184, 106); ctx.lineTo(154, 100); ctx.stroke();
+            }
+
+            // 눈 모양
+            ctx.lineWidth = 7.5;
+            if (expr === 'calm' || expr === 'sleepy') {
+                ctx.beginPath(); ctx.arc(88, 128, 15, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+                ctx.beginPath(); ctx.arc(168, 128, 15, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+            } else if (expr === 'happy' || expr === 'laugh' || expr === 'proud') {
+                ctx.beginPath(); ctx.arc(88, 134, 15, 1.1 * Math.PI, 1.9 * Math.PI); ctx.stroke();
+                ctx.beginPath(); ctx.arc(168, 134, 15, 1.1 * Math.PI, 1.9 * Math.PI); ctx.stroke();
+            } else if (expr === 'wink') {
+                ctx.beginPath(); ctx.arc(88, 126, 12, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(92, 121, 4.5, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#3b261d';
+                ctx.beginPath(); ctx.arc(168, 134, 15, 1.1 * Math.PI, 1.9 * Math.PI); ctx.stroke();
+            } else if (expr === 'heart') {
+                ctx.fillStyle = '#fb7185';
+                [88, 168].forEach(x => {
+                    ctx.beginPath(); ctx.arc(x - 7, 120, 8, 0, Math.PI * 2); ctx.arc(x + 7, 120, 8, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(x - 15, 123); ctx.lineTo(x, 143); ctx.lineTo(x + 15, 123); ctx.fill();
+                });
+            } else if (expr === 'surprised') {
+                [88, 168].forEach(x => {
+                    ctx.fillStyle = '#3b261d';
+                    ctx.beginPath(); ctx.arc(x, 126, 14, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(x + 5, 121, 5, 0, Math.PI * 2); ctx.fill();
+                });
+            } else if (expr === 'pout') {
+                [88, 168].forEach(x => {
+                    ctx.fillStyle = '#3b261d';
+                    ctx.beginPath(); ctx.arc(x, 128, 10, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(x + 3, 124, 3.5, 0, Math.PI * 2); ctx.fill();
+                });
+            } else {
+                // smile, sparkle, shy
+                [88, 168].forEach(x => {
+                    ctx.fillStyle = '#3b261d';
+                    ctx.beginPath(); ctx.arc(x, 126, 11.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(x + 4, 121, 4.5, 0, Math.PI * 2); ctx.fill();
+                });
+                if (expr === 'sparkle') {
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath(); ctx.arc(76, 134, 4, 0, Math.PI * 2); ctx.arc(156, 134, 4, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            // 입 모양 (표정별 뚜렷하게 구분)
+            ctx.strokeStyle = '#6b3a2e';
+            ctx.fillStyle = '#f472b6';
+            ctx.lineWidth = 6.5;
+            if (expr === 'laugh') {
+                ctx.beginPath();
+                ctx.arc(128, 152, 20, 0, Math.PI);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (expr === 'surprised') {
+                ctx.fillStyle = '#fb7185';
+                ctx.beginPath();
+                ctx.ellipse(128, 166, 11, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else if (expr === 'sleepy') {
+                ctx.beginPath();
+                ctx.ellipse(128, 166, 9, 7, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (expr === 'pout') {
+                ctx.beginPath();
+                ctx.arc(128, 174, 13, 1.18 * Math.PI, 1.82 * Math.PI);
+                ctx.stroke();
+            } else if (expr === 'shy') {
+                ctx.beginPath();
+                ctx.moveTo(116, 164);
+                ctx.quadraticCurveTo(122, 170, 128, 164);
+                ctx.quadraticCurveTo(134, 170, 140, 164);
+                ctx.stroke();
+            } else if (expr === 'wink' || expr === 'proud') {
+                ctx.beginPath();
+                ctx.arc(130, 154, 16, 0.15 * Math.PI, 0.72 * Math.PI);
+                ctx.stroke();
+            } else if (expr === 'heart' || expr === 'sparkle' || expr === 'happy') {
+                ctx.beginPath();
+                ctx.arc(128, 152, 17, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+            } else {
+                // smile, calm
+                ctx.beginPath();
+                ctx.arc(128, 153, 13, 0.2 * Math.PI, 0.8 * Math.PI);
+                ctx.stroke();
+            }
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function createNameSprite(name) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 64;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.beginPath();
+            ctx.roundRect(18, 12, 220, 40, 20);
+            ctx.fill();
+            ctx.font = 'bold 24px Noto Sans KR, sans-serif';
+            ctx.fillStyle = '#fef3c7';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(name, 128, 33);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+            sp.scale.set(2.4, 0.6, 1);
+            sp.position.y = 3.05;
+            return sp;
+        }
+
+        function createCharacterRig(profile) {
+            const root = new THREE.Group();
+            const body = new THREE.Group();
+            root.add(body);
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: profile.skin, roughness: 0.7 });
+            const hairMat = new THREE.MeshStandardMaterial({ color: profile.hair, roughness: 0.8 });
+            const clothMat = new THREE.MeshStandardMaterial({ color: profile.clothes, roughness: 0.75 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: profile.pants, roughness: 0.85 });
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.95, 16), clothMat);
+            torso.position.y = 1.25;
+            body.add(torso);
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.22, 10), skinMat);
+            neck.position.y = 1.76;
+            body.add(neck);
+
+            const headGroup = new THREE.Group();
+            headGroup.position.y = 2.18;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 24, 24), skinMat);
+            headGroup.add(head);
+
+            const facePlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.68, 0.68),
+                new THREE.MeshBasicMaterial({ map: createFaceTexture(profile.expression), transparent: true })
+            );
+            facePlane.position.set(0, -0.02, 0.415);
+            headGroup.add(facePlane);
+
+            const hairGroup = new THREE.Group();
+            const accGroup = new THREE.Group();
+            headGroup.add(hairGroup, accGroup);
+            body.add(headGroup);
+
+            const armL = new THREE.Group(); armL.position.set(-0.5, 1.62, 0);
+            const armMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.62, 12), clothMat);
+            armMeshL.position.y = -0.28;
+            const handL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), skinMat);
+            handL.position.y = -0.6;
+            armL.add(armMeshL, handL);
+
+            const armR = new THREE.Group(); armR.position.set(0.5, 1.62, 0);
+            const armMeshR = armMeshL.clone();
+            const handR = handL.clone();
+            const propGroup = new THREE.Group(); propGroup.position.set(0, -0.62, 0.15);
+            armR.add(armMeshR, handR, propGroup);
+            body.add(armL, armR);
+
+            const legL = new THREE.Group(); legL.position.set(-0.2, 0.8, 0);
+            const legMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.68, 12), pantsMat);
+            legMeshL.position.y = -0.34;
+            const shoeL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            shoeL.scale.set(1, 0.65, 1.35); shoeL.position.set(0, -0.7, 0.06);
+            legL.add(legMeshL, shoeL);
+
+            const legR = new THREE.Group(); legR.position.set(0.2, 0.8, 0);
+            legR.add(legMeshL.clone(), shoeL.clone());
+            body.add(legL, legR);
+
+            let nameSprite = createNameSprite(profile.nickname);
+            root.add(nameSprite);
+
+            function setExpression(expr) {
+                facePlane.material.map.dispose();
+                facePlane.material.map = createFaceTexture(expr);
+                facePlane.material.needsUpdate = true;
+            }
+
+            function applyProfile(p) {
+                skinMat.color.set(p.skin);
+                hairMat.color.set(p.hair);
+                clothMat.color.set(p.clothes);
+                pantsMat.color.set(p.pants);
+                setExpression(p.expression);
+
+                root.remove(nameSprite);
+                nameSprite = createNameSprite(p.nickname);
+                root.add(nameSprite);
+
+                const bScale =
+                    p.bodyType === 'slim' ? [0.88, 0.96, 0.88] :
+                    p.bodyType === 'broad' ? [1.14, 1.03, 1.1] :
+                    p.bodyType === 'tall' ? [0.92, 1.14, 0.92] :
+                    p.bodyType === 'chubby' ? [1.2, 0.96, 1.18] :
+                    [1, 1, 1];
+                torso.scale.set(...bScale);
+                if (p.outfit === 'coat') torso.scale.y *= 1.22;
+                else if (p.outfit === 'cape') torso.scale.x *= 1.2;
+                else if (p.outfit === 'padding') { torso.scale.x *= 1.14; torso.scale.y *= 1.26; torso.scale.z *= 1.14; }
+                else if (p.outfit === 'sweater') { torso.scale.x *= 1.06; torso.scale.z *= 1.08; }
+                else if (p.outfit === 'cardigan') { torso.scale.x *= 1.08; }
+
+                // 헤어 (둥근 장발 포함)
+                hairGroup.clear();
+                const cap = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+                cap.position.y = 0.03;
+                hairGroup.add(cap);
+                if (p.hairStyle === 'long') {
+                    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.46, 0.72, 18), hairMat);
+                    back.position.set(0, -0.22, -0.18);
+                    const backBot = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 12), hairMat);
+                    backBot.scale.set(1, 0.4, 0.65);
+                    backBot.position.set(0, -0.56, -0.18);
+                    hairGroup.add(back, backBot);
+                } else if (p.hairStyle === 'twin') {
+                    [-0.45, 0.45].forEach(x => {
+                        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), hairMat);
+                        tail.scale.set(0.85, 1.8, 0.85);
+                        tail.position.set(x, -0.18, -0.12);
+                        hairGroup.add(tail);
+                    });
+                } else if (p.hairStyle === 'bun') {
+                    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), hairMat);
+                    bun.position.set(0, 0.46, -0.12);
+                    hairGroup.add(bun);
+                } else if (p.hairStyle === 'spiky') {
+                    for (let i = -1; i <= 1; i++) {
+                        const spk = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 6), hairMat);
+                        spk.position.set(i * 0.2, 0.48, 0.05);
+                        spk.rotation.z = -i * 0.3;
+                        hairGroup.add(spk);
+                    }
+                } else if (p.hairStyle === 'perm' || p.hairStyle === 'wave') {
+                    for (let i = 0; i < 6; i++) {
+                        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), hairMat);
+                        const a = (i / 6) * Math.PI * 2;
+                        puff.position.set(Math.cos(a) * 0.34, 0.05, Math.sin(a) * 0.32 - 0.05);
+                        hairGroup.add(puff);
+                    }
+                }
+
+                // 액세서리 (고양이귀 위치 수정)
+                accGroup.clear();
+                if (p.accessory === 'sheep') {
+                    const hornMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.5 });
+                    [-0.28, 0.28].forEach((x, idx) => {
+                        const h = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.045, 8, 16, Math.PI * 1.4), hornMat);
+                        h.position.set(x, 0.42, 0.06);
+                        h.rotation.z = idx === 0 ? 0.6 : -0.6;
+                        accGroup.add(h);
+                    });
+                } else if (p.accessory === 'cat') {
+                    const outerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+                    const innerMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.6 });
+                    [-0.27, 0.27].forEach((x, idx) => {
+                        const earGroup = new THREE.Group();
+                        const outer = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 4), outerMat);
+                        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 4), innerMat);
+                        inner.position.set(0, -0.02, 0.045);
+                        earGroup.add(outer, inner);
+                        earGroup.position.set(x, 0.41, 0.02);
+                        earGroup.rotation.z = idx === 0 ? 0.32 : -0.32;
+                        earGroup.rotation.x = 0.12;
+                        accGroup.add(earGroup);
+                    });
+                } else if (p.accessory === 'crown') {
+                    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.25 }));
+                    c.position.y = 0.48;
+                    accGroup.add(c);
+                } else if (p.accessory === 'ribbon') {
+                    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.14), new THREE.MeshStandardMaterial({ color: 0xf472b6 }));
+                    rib.position.set(0, 0.45, 0.14);
+                    accGroup.add(rib);
+                } else if (p.accessory === 'glasses') {
+                    const gm = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+                    [-0.14, 0.14].forEach(x => {
+                        const r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.016, 8, 20), gm);
+                        r.position.set(x, 0.01, 0.44);
+                        accGroup.add(r);
+                    });
+                } else if (p.accessory === 'headset') {
+                    const band = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+                    band.position.y = 0.05;
+                    accGroup.add(band);
+                }
+
+                // 손 소품
+                propGroup.clear();
+                if (p.prop === 'lantern') {
+                    const mini = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+                    propGroup.add(mini);
+                } else if (p.prop === 'wand') {
+                    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+                    stick.rotation.x = Math.PI / 2;
+                    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+                    star.position.z = 0.28;
+                    propGroup.add(stick, star);
+                } else if (p.prop === 'cup') {
+                    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+                    propGroup.add(cup);
+                } else if (p.prop === 'candy') {
+                    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.35, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+                    stick.rotation.x = Math.PI / 2;
+                    const headC = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+                    headC.position.z = 0.18;
+                    propGroup.add(stick, headC);
+                }
+            }
+
+            applyProfile(profile);
+            return { root, body, headGroup, armL, armR, legL, legR, setExpression, applyProfile };
+        }
+
+        const myRig = createCharacterRig(myProfile);
+        myRig.root.position.set(0, 0, 5.5);
+        scene.add(myRig.root);
+
+        // ===== 풍등 생성 & 부드러운 부유 =====
+        function addLanternMesh(data) {
+            if (lanternMeshes.has(data.id)) return;
+            const g = new THREE.Group();
+            const isMine = data.ownerUid === myUid;
+            const scale = isMine ? 1.18 : 1.0;
+
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.55 * scale, 0.42 * scale, 0.95 * scale, 16),
+                new THREE.MeshBasicMaterial({ color: data.color || '#fbbf24', transparent: true, opacity: 0.92 })
+            );
+            const cap = new THREE.Mesh(
+                new THREE.SphereGeometry(0.55 * scale, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+                new THREE.MeshBasicMaterial({ color: data.color || '#fbbf24', transparent: true, opacity: 0.92 })
+            );
+            cap.position.y = 0.46 * scale;
+            g.add(body, cap);
+
+            if (isMine) {
+                const halo = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.95, 0.04, 8, 28),
+                    new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85 })
+                );
+                halo.rotation.x = Math.PI / 2;
+                g.add(halo);
+            }
+
+            g.position.set(data.baseX, data.y ?? 2.2, data.baseZ);
+            g.userData = { type: 'lantern', data };
+            scene.add(g);
+            lanternMeshes.set(data.id, g);
+        }
+
+        skyLanterns.forEach(addLanternMesh);
+        rebuildBoardNotes();
+
+        // ===== 카메라 시점 전환 =====
+        function setCameraViewMode(mode, focusLantern = null) {
+            cameraViewMode = mode;
+            document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === mode));
+            myRig.root.visible = (mode !== 'first');
+
+            if (mode === 'first') {
+                controls.enabled = false;
+                fpYaw = myRig.root.rotation.y + Math.PI;
+                fpPitch = 0.08;
+            } else {
+                controls.enabled = true;
+                if (mode === 'sky') {
+                    if (focusLantern) {
+                        activeSkyLantern = focusLantern;
+                        skyTrackUntil = performance.now() + 9000;
+                        skyFocusPos.set(focusLantern.baseX, focusLantern.y ?? 2.5, focusLantern.baseZ);
+                    } else {
+                        activeSkyLantern = null;
+                        skyFocusPos.set(0, 15, -16);
+                    }
+                    controls.target.copy(skyFocusPos);
+                    camera.position.set(myRig.root.position.x, 3.2, myRig.root.position.z + 6.5);
+                } else if (mode === 'camp') {
+                    activeSkyLantern = null;
+                    controls.target.set(0, 1.3, 0);
+                    camera.position.set(6.5, 3.5, 8.5);
+                } else if (mode === 'top') {
+                    activeSkyLantern = null;
+                    controls.target.set(myRig.root.position.x, 0, myRig.root.position.z);
+                    camera.position.set(myRig.root.position.x, 38, myRig.root.position.z + 12);
+                } else {
+                    activeSkyLantern = null;
+                }
+            }
+        }
+
+        // ===== 모달 제어 =====
+        let activeDetailItem = null;
+        let activeDetailType = null;
+        function openDetailModal(type, item) {
+            activeDetailType = type;
+            activeDetailItem = item;
+            const isMine = item.ownerUid === myUid;
+            document.getElementById('detail-badge').textContent = type === 'lantern' ? (isMine ? '⭐ 내 소원 풍등' : '🏮 소원 풍등') : (isMine ? '⭐ 내 편지지' : '💌 게시판 편지지');
+            document.getElementById('detail-text').textContent = item.text;
+            document.getElementById('detail-text').classList.remove('hidden');
+            document.getElementById('detail-edit-input').classList.add('hidden');
+            document.getElementById('detail-meta').textContent = `작성자: ${item.author}`;
+            document.getElementById('detail-look').classList.toggle('hidden', type !== 'lantern');
+            document.getElementById('detail-edit').classList.toggle('hidden', !isMine);
+            document.getElementById('detail-save').classList.add('hidden');
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+        document.getElementById('detail-close').onclick = () => document.getElementById('detail-modal').classList.add('hidden');
+        document.getElementById('detail-look').onclick = () => {
+            if (activeDetailItem) setCameraViewMode('sky', activeDetailItem);
+            document.getElementById('detail-modal').classList.add('hidden');
+        };
+        document.getElementById('detail-edit').onclick = () => {
+            document.getElementById('detail-edit-input').value = activeDetailItem.text;
+            document.getElementById('detail-edit-input').classList.remove('hidden');
+            document.getElementById('detail-text').classList.add('hidden');
+            document.getElementById('detail-edit').classList.add('hidden');
+            document.getElementById('detail-save').classList.remove('hidden');
+        };
+        document.getElementById('detail-save').onclick = () => {
+            const cleaned = filterBadWords(document.getElementById('detail-edit-input').value);
+            if (!cleaned) return showToast('내용을 입력해주세요.');
+            activeDetailItem.text = cleaned;
+            document.getElementById('detail-text').textContent = cleaned;
+            document.getElementById('detail-edit-input').classList.add('hidden');
+            document.getElementById('detail-text').classList.remove('hidden');
+            document.getElementById('detail-save').classList.add('hidden');
+            document.getElementById('detail-edit').classList.remove('hidden');
+            if (activeDetailType === 'lantern') localStorage.setItem('wish_lanterns_' + currentChannel, JSON.stringify(skyLanterns));
+            else localStorage.setItem('wish_notes_' + currentChannel, JSON.stringify(boardNotes));
+            showToast('소원이 수정되었습니다.');
+        };
+
+        // 소원 모아보기
+        let currentListTab = 'lantern';
+        function renderWishList() {
+            const body = document.getElementById('list-body');
+            const arr = currentListTab === 'lantern' ? skyLanterns : boardNotes;
+            if (!arr.length) { body.innerHTML = '<div class="text-slate-400 text-center py-6">아직 남겨진 소원이 없어요.</div>'; return; }
+            body.innerHTML = arr.slice().reverse().map(item => `
+                <button class="w-full text-left glass-btn rounded-xl p-3" data-id="${escapeHtml(item.id)}">
+                    <div class="flex items-center justify-between text-[11px] text-amber-200 mb-1">
+                        <span>${item.ownerUid === myUid ? '⭐ ' : ''}${escapeHtml(item.author)}</span>
+                    </div>
+                    <div class="text-slate-100 leading-relaxed">${escapeHtml(item.text)}</div>
+                </button>
+            `).join('');
+            body.querySelectorAll('button').forEach(btn => {
+                btn.onclick = () => {
+                    const found = arr.find(x => x.id === btn.dataset.id);
+                    if (found) {
+                        document.getElementById('list-modal').classList.add('hidden');
+                        openDetailModal(currentListTab, found);
+                    }
+                };
+            });
+        }
+        document.getElementById('btn-wish-list').onclick = () => { renderWishList(); document.getElementById('list-modal').classList.remove('hidden'); };
+        document.getElementById('list-close').onclick = () => document.getElementById('list-modal').classList.add('hidden');
+        document.querySelectorAll('.list-tab').forEach(t => {
+            t.onclick = () => {
+                currentListTab = t.dataset.ltab;
+                document.querySelectorAll('.list-tab').forEach(x => x.classList.remove('active', 'text-amber-300', 'border-b-2', 'border-amber-400'));
+                t.classList.add('active', 'text-amber-300', 'border-b-2', 'border-amber-400');
+                renderWishList();
+            };
+        });
+
+        // ===== UI 이벤트 바인딩 =====
+        function updateCounts() {
+            const lc = skyLanterns.filter(x => x.ownerUid === myUid).length;
+            const nc = boardNotes.filter(x => x.ownerUid === myUid).length;
+            document.getElementById('my-lantern-count').textContent = `내 풍등: ${lc} / 5`;
+            document.getElementById('my-note-count').textContent = `내 편지: ${nc} / 5`;
+        }
+        updateCounts();
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active', 'text-amber-300', 'border-b-2', 'border-amber-400'));
+                btn.classList.add('active', 'text-amber-300', 'border-b-2', 'border-amber-400');
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+                document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+            };
+        });
+        document.querySelectorAll('.view-btn').forEach(btn => btn.onclick = () => setCameraViewMode(btn.dataset.view));
+        document.querySelectorAll('.lantern-color').forEach(btn => {
+            btn.onclick = () => {
+                selectedLanternColor = btn.dataset.color;
+                document.querySelectorAll('.lantern-color').forEach(b => b.classList.remove('border-2', 'border-white'));
+                btn.classList.add('border-2', 'border-white');
+            };
+        });
+        document.querySelectorAll('.note-style').forEach(btn => {
+            btn.onclick = () => {
+                selectedNoteStyle = btn.dataset.style;
+                document.querySelectorAll('.note-style').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            };
+        });
+
+        document.getElementById('btn-launch-lantern').onclick = () => {
+            if (Date.now() - lastActionTime < 2000) return showToast('잠시 후 다시 날려주세요.');
+            if (skyLanterns.filter(x => x.ownerUid === myUid).length >= 5) return showToast('풍등은 1인당 최대 5개까지 띄울 수 있어요.');
+            const text = filterBadWords(document.getElementById('lantern-wish-input').value);
+            if (!text) return showToast('소원을 먼저 입력해주세요.');
+            lastActionTime = Date.now();
+            const dirX = Math.sin(myRig.root.rotation.y);
+            const dirZ = Math.cos(myRig.root.rotation.y);
+            const item = {
+                id: 'l_' + Date.now(),
+                ownerUid: myUid,
+                author: myProfile.nickname,
+                text,
+                color: selectedLanternColor,
+                baseX: myRig.root.position.x + dirX * 2.8,
+                baseZ: myRig.root.position.z + dirZ * 2.8,
+                y: 2.0,
+                targetY: 14 + Math.random() * 14,
+                phase: Math.random() * Math.PI * 2,
+                speed: 0.45 + Math.random() * 0.25,
+                ts: Date.now()
+            };
+            skyLanterns.push(item);
+            if (skyLanterns.length > MAX_LANTERNS) skyLanterns.shift();
+            localStorage.setItem('wish_lanterns_' + currentChannel, JSON.stringify(skyLanterns));
+            addLanternMesh(item);
+            document.getElementById('lantern-wish-input').value = '';
+            updateCounts();
+            activeEmote = 'pray'; emoteUntil = performance.now() + 5000;
+            myRig.setExpression('calm');
+            activeSkyLantern = item;
+            skyTrackUntil = performance.now() + 9000;
+            if (cameraViewMode !== 'first') setCameraViewMode('sky', item);
+            showToast('✨ 소원 풍등이 밤하늘로 떠오릅니다!');
+        };
+
+        document.getElementById('btn-post-note').onclick = () => {
+            if (Date.now() - lastActionTime < 2000) return showToast('잠시 후 다시 작성해주세요.');
+            if (boardNotes.filter(x => x.ownerUid === myUid).length >= 5) return showToast('편지는 1인당 최대 5장까지 남길 수 있어요.');
+            const text = filterBadWords(document.getElementById('note-input').value);
+            if (!text) return showToast('편지 내용을 입력해주세요.');
+            lastActionTime = Date.now();
+            boardNotes.push({ id: 'n_' + Date.now(), ownerUid: myUid, author: myProfile.nickname, text, style: selectedNoteStyle, ts: Date.now() });
+            localStorage.setItem('wish_notes_' + currentChannel, JSON.stringify(boardNotes));
+            rebuildBoardNotes();
+            document.getElementById('note-input').value = '';
+            updateCounts();
+            showToast('💌 게시판에 소원 편지가 붙었습니다!');
+        };
+
+        // 캐릭터 커스터마이징
+        document.getElementById('nickname-input').value = myProfile.nickname;
+        document.getElementById('color-skin').value = myProfile.skin;
+        document.getElementById('color-hair').value = myProfile.hair;
+        document.getElementById('color-clothes').value = myProfile.clothes;
+        document.getElementById('color-pants').value = myProfile.pants;
+
+        function syncCharUI() {
+            document.getElementById('nickname-input').value = myProfile.nickname;
+            document.getElementById('color-skin').value = myProfile.skin;
+            document.getElementById('color-hair').value = myProfile.hair;
+            document.getElementById('color-clothes').value = myProfile.clothes;
+            document.getElementById('color-pants').value = myProfile.pants;
+            document.querySelectorAll('.opt-btn').forEach(b => b.classList.toggle('active', myProfile[b.dataset.key] === b.dataset.val));
+            myRig.applyProfile(myProfile);
+            saveProfile();
+        }
+        syncCharUI();
+
+        document.getElementById('nickname-input').onchange = e => {
+            const cleaned = filterBadWords(e.target.value);
+            if (cleaned) { myProfile.nickname = cleaned; syncCharUI(); }
+        };
+        document.getElementById('btn-random-nick').onclick = () => { myProfile.nickname = randomNickname(); syncCharUI(); };
+        ['skin', 'hair', 'clothes', 'pants'].forEach(k => {
+            document.getElementById('color-' + k).oninput = e => { myProfile[k] = e.target.value; myRig.applyProfile(myProfile); saveProfile(); };
+        });
+        document.querySelectorAll('.opt-btn').forEach(btn => {
+            btn.onclick = () => { myProfile[btn.dataset.key] = btn.dataset.val; syncCharUI(); };
+        });
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+        document.getElementById('btn-random-char').onclick = () => {
+            myProfile.skin = pick(['#ffe0c7', '#f5cba7', '#e0ac69', '#fde8d7']);
+            myProfile.hair = pick(['#2f2622', '#5c4033', '#d97706', '#f472b6', '#334155', '#e2e8f0']);
+            myProfile.clothes = pick(['#f59e0b', '#fb7185', '#38bdf8', '#34d399', '#a78bfa', '#f8fafc']);
+            myProfile.pants = pick(['#334155', '#1e293b', '#475569', '#78350f', '#3b82f6']);
+            myProfile.bodyType = pick(['slim', 'normal', 'broad', 'tall', 'chubby']);
+            myProfile.outfit = pick(['hanbok', 'coat', 'hoodie', 'cape', 'cardigan', 'sweater', 'padding']);
+            myProfile.hairStyle = pick(['bob', 'long', 'spiky', 'twin', 'bun', 'perm', 'wave']);
+            myProfile.accessory = pick(['none', 'sheep', 'cat', 'crown', 'ribbon', 'glasses', 'headset']);
+            myProfile.expression = pick(['smile', 'happy', 'laugh', 'calm', 'wink', 'sparkle', 'shy', 'heart', 'surprised', 'proud', 'pout', 'sleepy']);
+            myProfile.prop = pick(['none', 'lantern', 'wand', 'cup', 'candy']);
+            syncCharUI();
+            showToast('🎲 캐릭터를 랜덤으로 꾸몄어요!');
+        };
+
+        // 감정표현
+        const emoteExprMap = { pray: 'calm', wave: 'happy', cheer: 'sparkle', sit: 'calm', dance: 'wink' };
+        document.querySelectorAll('.emote-btn').forEach(btn => {
+            btn.onclick = () => {
+                activeEmote = btn.dataset.emote;
+                emoteUntil = performance.now() + 4500;
+                myRig.setExpression(emoteExprMap[activeEmote] || myProfile.expression);
+            };
+        });
+
+        // 채널 선택
+        document.getElementById('btn-channel').onclick = () => document.getElementById('channel-modal').classList.remove('hidden');
+        document.getElementById('channel-close').onclick = () => document.getElementById('channel-modal').classList.add('hidden');
+        document.querySelectorAll('.ch-btn').forEach(btn => {
+            btn.onclick = () => {
+                currentChannel = btn.dataset.ch;
+                document.getElementById('btn-channel').textContent = '🌐 ' + btn.dataset.name;
+                document.getElementById('channel-modal').classList.add('hidden');
+                showToast(`${btn.dataset.name} 채널로 이동했습니다.`);
+            };
+        });
+
+        // UI 접기 & 스크린샷
+        let uiHidden = false;
+        document.getElementById('btn-toggle-ui').onclick = () => {
+            uiHidden = !uiHidden;
+            document.getElementById('side-panel').classList.toggle('hidden', uiHidden);
+            document.getElementById('bottom-bar')?.classList.toggle('hidden', uiHidden);
+            document.getElementById('btn-toggle-ui').textContent = uiHidden ? 'UI 펼치기' : 'UI 접기';
+        };
+        document.getElementById('btn-screenshot').onclick = () => {
+            renderer.render(scene, camera);
+            const a = document.createElement('a');
+            a.download = `2027_wish_plaza_${Date.now()}.png`;
+            a.href = renderer.domElement.toDataURL('image/png');
+            a.click();
+            showToast('📷 현재 장면을 사진으로 저장했습니다!');
+        };
+
+        // ===== 키보드(한글/영어 겸용) & 마우스 입력 =====
+        const keys = { f: false, b: false, l: false, r: false };
+        function handleKey(e, isDown) {
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+            const k = (e.key || '').toLowerCase();
+            if (e.code === 'KeyW' || e.code === 'ArrowUp' || k === 'w' || k === 'ㅈ') keys.f = isDown;
+            if (e.code === 'KeyS' || e.code === 'ArrowDown' || k === 's' || k === 'ㄴ') keys.b = isDown;
+            if (e.code === 'KeyA' || e.code === 'ArrowLeft' || k === 'a' || k === 'ㅁ') keys.l = isDown;
+            if (e.code === 'KeyD' || e.code === 'ArrowRight' || k === 'd' || k === 'ㅇ') keys.r = isDown;
+            if (isDown && (keys.f || keys.b || keys.l || keys.r)) {
+                moveTarget = null;
+                if (cameraViewMode === 'sky') setCameraViewMode('third');
+            }
+        }
+        window.addEventListener('keydown', e => handleKey(e, true));
+        window.addEventListener('keyup', e => handleKey(e, false));
+        window.addEventListener('blur', () => { keys.f = keys.b = keys.l = keys.r = false; });
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let downX = 0, downY = 0;
+
+        renderer.domElement.addEventListener('pointerdown', e => {
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) document.activeElement.blur();
+            downX = e.clientX; downY = e.clientY;
+            if (cameraViewMode === 'first') {
+                isFpDragging = true;
+                skyTrackUntil = 0; // 직접 드래그하면 자동 추적 해제
+                lastPx = e.clientX; lastPy = e.clientY;
+            }
+        });
+        window.addEventListener('pointerup', e => {
+            isFpDragging = false;
+            if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+
+            const lHits = raycaster.intersectObjects(Array.from(lanternMeshes.values()), true);
+            if (lHits.length) {
+                let obj = lHits[0].object;
+                while (obj && !obj.userData.type) obj = obj.parent;
+                if (obj?.userData.type === 'lantern') return openDetailModal('lantern', obj.userData.data);
+            }
+            const nHits = raycaster.intersectObjects(noteMeshes, false);
+            if (nHits.length) return openDetailModal('note', nHits[0].object.userData.data);
+
+            const gHits = raycaster.intersectObject(ground);
+            if (gHits.length) {
+                moveTarget = gHits[0].point.clone();
+                clickRing.position.set(moveTarget.x, 0.06, moveTarget.z);
+                clickRing.material.opacity = 0.85;
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ===== 애니메이션 루프 =====
+        const clock = new THREE.Clock();
+        const camDir = new THREE.Vector3();
+        const camRight = new THREE.Vector3();
+        const moveVec = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+
+            // 모닥불 일렁임
+            flame.scale.set(1 + Math.sin(elapsed * 9) * 0.08, 1 + Math.cos(elapsed * 11) * 0.12, 1);
+            fireLight.intensity = 2.0 + Math.sin(elapsed * 8) * 0.35;
+            clickRing.material.opacity = Math.max(0, clickRing.material.opacity - dt * 1.4);
+
+            // 풍등 부드러운 상승 & 부유
+            skyLanterns.forEach(item => {
+                if (item.y < item.targetY) item.y += (item.targetY - item.y) * Math.min(1, dt * 0.38) + dt * 0.18;
+                const mesh = lanternMeshes.get(item.id);
+                if (mesh) {
+                    mesh.position.x = item.baseX + Math.sin(elapsed * item.speed + item.phase) * 0.65;
+                    mesh.position.z = item.baseZ + Math.cos(elapsed * item.speed * 0.8 + item.phase) * 0.65;
+                    mesh.position.y = item.y + Math.sin(elapsed * item.speed * 1.2 + item.phase) * 0.25;
+                    mesh.rotation.z = Math.sin(elapsed * 0.9 + item.phase) * 0.05;
+                }
+            });
+
+            // 캐릭터 이동
+            moveVec.set(0, 0, 0);
+            if (cameraViewMode === 'first') {
+                camDir.set(Math.sin(fpYaw), 0, Math.cos(fpYaw)).normalize();
+            } else {
+                camera.getWorldDirection(camDir);
+                camDir.y = 0; camDir.normalize();
+            }
+            camRight.set(-camDir.z, 0, camDir.x);
+
+            if (keys.f) moveVec.add(camDir);
+            if (keys.b) moveVec.sub(camDir);
+            if (keys.r) moveVec.add(camRight);
+            if (keys.l) moveVec.sub(camRight);
+
+            let isMoving = false;
+            if (moveVec.lengthSq() > 0.001) {
+                moveVec.normalize();
+                isMoving = true;
+            } else if (moveTarget) {
+                const diff = moveTarget.clone().sub(myRig.root.position);
+                diff.y = 0;
+                if (diff.length() > 0.35) { moveVec.copy(diff.normalize()); isMoving = true; }
+                else moveTarget = null;
+            }
+
+            if (isMoving) {
+                const spd = 6.8;
+                myRig.root.position.addScaledVector(moveVec, spd * dt);
+                myRig.root.rotation.y = Math.atan2(moveVec.x, moveVec.z);
+                if (cameraViewMode === 'third') {
+                    controls.target.set(myRig.root.position.x, myRig.root.position.y + 1.8, myRig.root.position.z);
+                    camera.position.addScaledVector(moveVec, spd * dt);
+                }
+            }
+
+            // 감정표현 만료
+            const em = performance.now() < emoteUntil ? activeEmote : 'none';
+            if (em === 'none' && activeEmote !== 'none') {
+                activeEmote = 'none';
+                myRig.setExpression(myProfile.expression);
+            }
+
+            // 목표 관절 각도/위치 초기화 (호흡 애니메이션 포함)
+            const lerpF = Math.min(1, dt * 8.5);
+            let tArmLX = 0, tArmRX = 0, tArmLZ = 0, tArmRZ = 0;
+            let tLegLX = 0, tLegRX = 0;
+            let tHeadX = 0, tHeadZ = 0;
+            let tBodyY = Math.sin(elapsed * 2.2) * 0.03;
+
+            if (em === 'pray') {
+                tArmLX = -1.15; tArmRX = -1.15;
+                tArmLZ = -0.35; tArmRZ = 0.35;
+                tHeadX = -0.22;
+                tBodyY = Math.sin(elapsed * 2.0) * 0.02;
+            } else if (em === 'wave') {
+                tArmRX = -2.3;
+                tArmRZ = -0.35 + Math.sin(elapsed * 9) * 0.35;
+                tHeadZ = Math.sin(elapsed * 4) * 0.08;
+            } else if (em === 'cheer') {
+                tArmLX = -2.5; tArmRX = -2.5;
+                tArmLZ = 0.28; tArmRZ = -0.28;
+                tBodyY = Math.abs(Math.sin(elapsed * 6.5)) * 0.16;
+            } else if (em === 'dance') {
+                tArmLX = Math.sin(elapsed * 7.5) * 1.05; tArmRX = -Math.sin(elapsed * 7.5) * 1.05;
+                tHeadZ = Math.sin(elapsed * 4.5) * 0.18; tBodyY = Math.abs(Math.sin(elapsed * 7.5)) * 0.12;
+            } else if (em === 'sit') {
+                tBodyY = -0.35; tLegLX = -1.2; tLegRX = -1.2;
+            } else if (isMoving) {
+                const swing = Math.sin(elapsed * 10.5);
+                tLegLX = swing * 0.65;
+                tLegRX = -swing * 0.65;
+                tArmLX = -swing * 0.5;
+                tArmRX = swing * 0.5;
+                tBodyY = Math.abs(swing) * 0.08;
+            }
+
+            // 계산된 목표 각도/위치를 캐릭터 관절에 부드럽게 적용
+            myRig.armL.rotation.x += (tArmLX - myRig.armL.rotation.x) * lerpF;
+            myRig.armR.rotation.x += (tArmRX - myRig.armR.rotation.x) * lerpF;
+            myRig.armL.rotation.z += (tArmLZ - myRig.armL.rotation.z) * lerpF;
+            myRig.armR.rotation.z += (tArmRZ - myRig.armR.rotation.z) * lerpF;
+            myRig.legL.rotation.x += (tLegLX - myRig.legL.rotation.x) * lerpF;
+            myRig.legR.rotation.x += (tLegRX - myRig.legR.rotation.x) * lerpF;
+            myRig.headGroup.rotation.x += (tHeadX - myRig.headGroup.rotation.x) * lerpF;
+            myRig.headGroup.rotation.z += (tHeadZ - myRig.headGroup.rotation.z) * lerpF;
+            myRig.body.position.y += (tBodyY - myRig.body.position.y) * lerpF;
+
+            // 카메라 업데이트 (풍등 발사 시 시선 자동 추적)
+            if (activeSkyLantern && performance.now() < skyTrackUntil) {
+                const lMesh = lanternMeshes.get(activeSkyLantern.id);
+                if (lMesh) {
+                    if (cameraViewMode === 'first') {
+                        const dx = lMesh.position.x - myRig.root.position.x;
+                        const dy = lMesh.position.y - (myRig.root.position.y + 2.15);
+                        const dz = lMesh.position.z - myRig.root.position.z;
+                        const distXZ = Math.max(0.01, Math.hypot(dx, dz));
+                        const targetYaw = Math.atan2(dx, dz);
+                        const targetPitch = Math.max(-0.5, Math.min(0.85, Math.atan2(dy, distXZ)));
+                        fpYaw += (targetYaw - fpYaw) * Math.min(1, dt * 4.5);
+                        fpPitch += (targetPitch - fpPitch) * Math.min(1, dt * 4.5);
+                    } else if (cameraViewMode === 'sky') {
+                        controls.target.lerp(lMesh.position, Math.min(1, dt * 4.0));
+                    }
+                }
+            }
+
+            if (cameraViewMode === 'first') {
+                camera.position.set(myRig.root.position.x, myRig.root.position.y + 2.15, myRig.root.position.z);
+                camera.lookAt(
+                    camera.position.x + Math.sin(fpYaw) * Math.cos(fpPitch) * 10,
+                    camera.position.y + Math.sin(fpPitch) * 10,
+                    camera.position.z + Math.cos(fpYaw) * Math.cos(fpPitch) * 10
+                );
+            } else {
+                controls.update();
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = () => animate();
+    </script>
+</body>
+</html>
