@@ -51,7 +51,7 @@
         <div class="flex items-center gap-2 pointer-events-auto">
             <div class="glass rounded-2xl px-3 py-2 flex items-center gap-2">
                 <span class="text-amber-300 text-sm font-bold">🏮 2027 소원 광장</span>
-                <span id="online-badge" class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full px-2 py-0.5">로컬 체험</span>
+                <span id="online-badge" class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full px-2 py-0.5">연결 중...</span>
             </div>
             <button id="btn-channel" class="glass-btn rounded-xl px-2.5 py-2 text-xs text-slate-100">🌐 제1광장</button>
         </div>
@@ -66,6 +66,20 @@
         </div>
 
         <div class="flex items-center gap-1.5 pointer-events-auto">
+            <div class="glass rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+                <button id="btn-audio-toggle" class="text-xs hover:text-amber-300" title="배경음악 켜기/끄기">🔇</button>
+                <select id="bgm-select" class="bg-slate-900/80 text-[11px] text-amber-100 rounded-md px-1 py-0.5 border border-white/15 focus:outline-none cursor-pointer" title="배경음악 선택">
+                    <option value="musicbox">🎵 오르골</option>
+                    <option value="piano">🌙 달빛피아노</option>
+                    <option value="gayageum">🏮 새해가야금</option>
+                    <option value="harp">⭐ 별빛하프</option>
+                    <option value="snow">❄️ 겨울눈꽃</option>
+                    <option value="guitar">🔥 모닥불기타</option>
+                    <option value="flute">🌸 봄바람플루트</option>
+                    <option value="bell">🌌 은하수벨</option>
+                </select>
+                <input id="audio-volume" type="range" min="0" max="100" value="40" class="w-14 accent-amber-400 cursor-pointer" title="소리 크기 조절">
+            </div>
             <button id="btn-wish-list" class="glass-btn rounded-xl px-3 py-2 text-xs">📜 소원 모아보기</button>
             <button id="btn-screenshot" class="glass-btn rounded-xl px-3 py-2 text-xs">📷 스샷</button>
             <button id="btn-toggle-ui" class="glass-btn rounded-xl px-3 py-2 text-xs">UI 접기</button>
@@ -95,12 +109,17 @@
             <p class="text-[11px] text-slate-300 mb-2.5">1인당 최대 5개까지 하늘에 띄울 수 있어요. (내 풍등은 금빛 고리로 구분됩니다)</p>
             <textarea id="lantern-wish-input" maxlength="100" rows="3" placeholder="2027년 정미년에 이루고 싶은 소원을 적어주세요..." class="w-full rounded-xl bg-slate-900/70 border border-white/15 p-2.5 text-xs text-white focus:outline-none focus:border-amber-400 mb-2.5"></textarea>
             <div class="text-[11px] text-slate-300 mb-1.5">풍등 빛깔</div>
-            <div class="flex gap-2 mb-3">
-                <button class="lantern-color w-7 h-7 rounded-full border-2 border-white bg-amber-400" data-color="#fbbf24"></button>
-                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-rose-400" data-color="#fb7185"></button>
-                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-sky-300" data-color="#7dd3fc"></button>
-                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-emerald-300" data-color="#6ee7b7"></button>
-                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-violet-300" data-color="#c4b5fd"></button>
+            <div class="flex flex-wrap gap-2 mb-3">
+                <button class="lantern-color w-7 h-7 rounded-full border-2 border-white bg-amber-400" data-color="#fbbf24" title="황금빛"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-rose-400" data-color="#fb7185" title="분홍빛"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-sky-300" data-color="#7dd3fc" title="하늘빛"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-emerald-300" data-color="#6ee7b7" title="민트빛"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-violet-300" data-color="#c4b5fd" title="연보라"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-orange-400" data-color="#fb923c" title="노을빛"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-red-400" data-color="#f87171" title="홍등빛"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-yellow-200" data-color="#fef08a" title="달빛"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-pink-200" data-color="#fbcfe8" title="벚꽃빛"></button>
+                <button class="lantern-color w-7 h-7 rounded-full border border-white/30 bg-slate-100" data-color="#f1f5f9" title="백옥빛"></button>
             </div>
             <button id="btn-launch-lantern" class="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold py-2.5 text-xs shadow-lg">✨ 소원 풍등 날리기</button>
             <div id="my-lantern-count" class="text-[11px] text-slate-400 mt-2 text-right">내 풍등: 0 / 5</div>
@@ -288,7 +307,30 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
+    <!-- Firebase SDK (실시간 멀티플레이어) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
     <script>
+        // ===== Firebase 설정 =====
+        const firebaseConfig = {
+            apiKey: "AIzaSyA7iHu32jhbbbCRvHQ7MG5-A8YsmeOyFro",
+            authDomain: "new-year-wish-2027.firebaseapp.com",
+            projectId: "new-year-wish-2027",
+            storageBucket: "new-year-wish-2027.firebasestorage.app",
+            messagingSenderId: "829888196247",
+            appId: "1:829888196247:web:6238c052a2237a90b503d2"
+        };
+
+        let db = null;
+        let isMultiplayer = false;
+        let unsubPlayers = null, unsubLanterns = null, unsubNotes = null;
+        let heartbeatTimer = null;
+        let lastSyncSent = 0;
+        let myUid = localStorage.getItem('wish_uid') || ('u_' + Math.random().toString(36).slice(2, 10));
+        localStorage.setItem('wish_uid', myUid);
+
         // ===== 유틸리티 & 보안 필터 =====
         function escapeHtml(str) {
             return String(str || '').replace(/[&<>"']/g, m => ({
@@ -297,30 +339,131 @@
         }
         const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', 'ㅂㅅ', '개새끼', '존나', 'ㅈㄴ', '꺼져', '죽어', 'fuck', 'shit', 'bitch'];
         function filterBadWords(text) {
-            let clean = String(text || '').trim();
-            for (const w of BAD_WORDS) {
+            let out = String(text || '').trim();
+            BAD_WORDS.forEach(w => {
                 const re = new RegExp(w, 'gi');
-                clean = clean.replace(re, '★'.repeat(w.length));
-            }
-            return clean;
+                out = out.replace(re, '♥'.repeat(Math.min(w.length, 3)));
+            });
+            return out;
         }
-        function randomNickname() {
-            const adj = ['포근한', '별빛', '달빛', '따뜻한', '설레는', '행복한', '고운'];
-            const noun = ['양', '여행자', '산책자', '소원지기', '별지기', '등불'];
-            return `${adj[Math.floor(Math.random() * adj.length)]}${noun[Math.floor(Math.random() * noun.length)]}_${Math.floor(10 + Math.random() * 89)}`;
-        }
+
         function showToast(msg) {
             const el = document.getElementById('toast');
+            if (!el) return;
             el.textContent = msg;
             el.classList.remove('hidden');
-            clearTimeout(showToast._t);
-            showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
         }
 
-        // ===== 상태 변수 =====
-        const myUid = localStorage.getItem('wish_uid') || ('u_' + Math.random().toString(36).slice(2, 10));
-        localStorage.setItem('wish_uid', myUid);
+        function randomNickname() {
+            const adj = ['따뜻한', '달빛', '별빛', '포근한', '반짝이는', '조용한', '행복한', '새벽'];
+            const noun = ['산책자', '여우', '고양이', '토끼', '여행자', '소원지기', '양떼', '별무리'];
+            return adj[Math.floor(Math.random() * adj.length)] + noun[Math.floor(Math.random() * noun.length)] + Math.floor(10 + Math.random() * 89);
+        }
 
+        // ===== 배경음악 & 효과음 (Web Audio API) =====
+        let audioCtx = null;
+        let masterGain = null;
+        let isAudioOn = false;
+        let audioVolume = 0.4;
+        let bgmTimer = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioCtx();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = isAudioOn ? audioVolume : 0;
+                masterGain.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, dur = 0.9, type = 'sine', vol = 0.14) {
+            if (!isAudioOn || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(vol, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + dur + 0.05);
+        }
+
+        function playSfx(kind) {
+            if (!isAudioOn) return;
+            ensureAudio();
+            if (kind === 'lantern') {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, 0.9, 'triangle', 0.13), i * 95));
+            } else if (kind === 'note') {
+                playTone(587.33, 0.35, 'sine', 0.15);
+                setTimeout(() => playTone(880, 0.5, 'sine', 0.11), 80);
+            } else if (kind === 'click') {
+                playTone(440, 0.14, 'sine', 0.08);
+            } else if (kind === 'emote') {
+                playTone(523.25, 0.24, 'triangle', 0.1);
+                setTimeout(() => playTone(659.25, 0.3, 'triangle', 0.1), 70);
+            }
+        }
+
+        const BGM_TRACKS = {
+            musicbox: { tempo: 520, type: 'triangle', notes: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46, 523.25, 783.99, 1046.5, 783.99, 659.25, 587.33, 523.25, 392.00], bassFreq: 0.5, dur: 0.85, vol: 0.11 },
+            piano: { tempo: 680, type: 'sine', notes: [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23, 440.00, 523.25, 440.00, 349.23], bassFreq: 0.5, dur: 1.25, vol: 0.13 },
+            gayageum: { tempo: 460, type: 'sawtooth', notes: [293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63, 392.00, 440.00, 587.33, 523.25, 440.00, 392.00, 329.63, 293.66], bassFreq: 0.5, dur: 0.65, vol: 0.045 },
+            harp: { tempo: 360, type: 'triangle', notes: [392.00, 493.88, 587.33, 783.99, 587.33, 493.88, 329.63, 440.00, 523.25, 659.25, 523.25, 440.00], bassFreq: 0.5, dur: 0.72, vol: 0.095 },
+            snow: { tempo: 620, type: 'sine', notes: [659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 523.25, 440.00, 523.25], bassFreq: 0.5, dur: 1.1, vol: 0.11 },
+            guitar: { tempo: 440, type: 'triangle', notes: [196.00, 293.66, 392.00, 493.88, 392.00, 293.66, 220.00, 329.63, 440.00, 523.25, 440.00, 329.63], bassFreq: 0.5, dur: 0.7, vol: 0.12 },
+            flute: { tempo: 560, type: 'sine', notes: [523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25, 440.00, 523.25, 587.33], bassFreq: 0.5, dur: 0.95, vol: 0.12 },
+            bell: { tempo: 720, type: 'sine', notes: [783.99, 1046.5, 987.77, 783.99, 659.25, 880.00, 783.99, 659.25, 523.25, 659.25, 783.99, 1046.5], bassFreq: 0.25, dur: 1.35, vol: 0.085 }
+        };
+        let currentBgmKey = 'musicbox';
+        let bgmStep = 0;
+        function startBgm() {
+            stopBgm();
+            const track = BGM_TRACKS[currentBgmKey] || BGM_TRACKS.musicbox;
+            bgmTimer = setInterval(() => {
+                if (!isAudioOn) return;
+                const note = track.notes[bgmStep % track.notes.length];
+                playTone(note, track.dur, track.type, track.vol);
+                if (bgmStep % 4 === 0) playTone(note * track.bassFreq, track.dur * 1.6, 'sine', 0.075);
+                bgmStep++;
+            }, track.tempo);
+        }
+        function stopBgm() {
+            if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+        }
+
+        const audioBtn = document.getElementById('btn-audio-toggle');
+        const audioSlider = document.getElementById('audio-volume');
+        const bgmSelect = document.getElementById('bgm-select');
+        bgmSelect.onchange = e => {
+            currentBgmKey = e.target.value;
+            bgmStep = 0;
+            if (isAudioOn) { startBgm(); playSfx('click'); }
+            showToast(`${e.target.options[e.target.selectedIndex].text} 배경음악으로 변경했습니다.`);
+        };
+        audioBtn.onclick = () => {
+            isAudioOn = !isAudioOn;
+            ensureAudio();
+            masterGain.gain.setTargetAtTime(isAudioOn ? audioVolume : 0, audioCtx.currentTime, 0.08);
+            audioBtn.textContent = isAudioOn ? '🔊' : '🔇';
+            if (isAudioOn) { startBgm(); playSfx('click'); showToast('🎵 잔잔한 밤하늘 배경음악이 켜졌습니다.'); }
+            else { stopBgm(); showToast('🔇 소리가 꺼졌습니다.'); }
+        };
+        audioSlider.oninput = e => {
+            audioVolume = Number(e.target.value) / 100;
+            if (audioVolume > 0 && !isAudioOn) { isAudioOn = true; ensureAudio(); audioBtn.textContent = '🔊'; startBgm(); }
+            else if (audioVolume === 0 && isAudioOn) { isAudioOn = false; audioBtn.textContent = '🔇'; stopBgm(); }
+            if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(isAudioOn ? audioVolume : 0, audioCtx.currentTime, 0.05);
+        };
+
+        // ===== 상태 변수 =====
         let currentChannel = 'ch1';
         let selectedLanternColor = '#fbbf24';
         let selectedNoteStyle = 'hanji';
@@ -331,6 +474,7 @@
         let moveTarget = null;
         let skyFocusPos = new THREE.Vector3(0, 14, 0);
         let activeSkyLantern = null;
+        let alertLanternItem = null;
         let skyTrackUntil = 0;
         let fpYaw = 0, fpPitch = 0.08, isFpDragging = false, lastPx = 0, lastPy = 0;
 
@@ -350,6 +494,7 @@
 
         function saveProfile() {
             localStorage.setItem('wish_profile', JSON.stringify(myProfile));
+            if (isMultiplayer) syncMyPresence(true);
         }
 
         let skyLanterns = JSON.parse(localStorage.getItem('wish_lanterns_' + currentChannel) || 'null') || [
@@ -362,6 +507,7 @@
         const MAX_LANTERNS = 60;
         const lanternMeshes = new Map();
         const noteMeshes = [];
+        const remotePlayers = new Map(); // uid -> { rig, targetPos, targetRot, profileKey, emote, emoteUntil, updatedAt }
 
         // ===== Three.js 씬 초기화 =====
         const wrap = document.getElementById('canvas-wrap');
@@ -385,7 +531,6 @@
         controls.maxDistance = 55;
         controls.target.set(0, 1.8, 0);
 
-        // 조명
         scene.add(new THREE.AmbientLight(0x8fa8d8, 0.65));
         const moonLight = new THREE.DirectionalLight(0xdbeafe, 0.85);
         moonLight.position.set(-25, 42, -30);
@@ -394,7 +539,6 @@
         fireLight.position.set(0, 1.8, 0);
         scene.add(fireLight);
 
-        // 바닥 (넓은 광장)
         const ground = new THREE.Mesh(
             new THREE.CircleGeometry(90, 64),
             new THREE.MeshStandardMaterial({ color: 0x182538, roughness: 0.95 })
@@ -402,7 +546,6 @@
         ground.rotation.x = -Math.PI / 2;
         scene.add(ground);
 
-        // 달빛 연못
         const pond = new THREE.Mesh(
             new THREE.CircleGeometry(14, 40),
             new THREE.MeshStandardMaterial({ color: 0x1d4e89, roughness: 0.15, metalness: 0.4 })
@@ -411,11 +554,7 @@
         pond.position.set(-22, 0.04, -18);
         scene.add(pond);
 
-        // 보름달 & 별
-        const moon = new THREE.Mesh(
-            new THREE.SphereGeometry(5.5, 24, 24),
-            new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
-        );
+        const moon = new THREE.Mesh(new THREE.SphereGeometry(5.5, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
         moon.position.set(-38, 48, -95);
         scene.add(moon);
 
@@ -430,7 +569,6 @@
         starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPts, 3));
         scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfef9c3, size: 0.55 })));
 
-        // 중앙 모닥불
         const fireGroup = new THREE.Group();
         const logMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
         for (let i = 0; i < 4; i++) {
@@ -440,22 +578,16 @@
             log.position.y = 0.14;
             fireGroup.add(log);
         }
-        const flame = new THREE.Mesh(
-            new THREE.ConeGeometry(0.55, 1.35, 8),
-            new THREE.MeshBasicMaterial({ color: 0xff922b })
-        );
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.35, 8), new THREE.MeshBasicMaterial({ color: 0xff922b }));
         flame.position.y = 0.8;
         fireGroup.add(flame);
         scene.add(fireGroup);
 
-        // 소나무 군락
         const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 1 });
         const leafMat = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.9 });
         for (let i = 0; i < 26; i++) {
             const ang = (i / 26) * Math.PI * 2 + Math.random() * 0.2;
             const dist = 28 + Math.random() * 38;
-            const tx = Math.cos(ang) * dist;
-            const tz = Math.sin(ang) * dist;
             const tree = new THREE.Group();
             const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.5, 7), trunkMat);
             trunk.position.y = 1.25;
@@ -464,11 +596,10 @@
             const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 7), leafMat);
             c2.position.y = 5.6;
             tree.add(trunk, c1, c2);
-            tree.position.set(tx, 0, tz);
+            tree.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
             scene.add(tree);
         }
 
-        // 3D 나무 편지지 게시판
         const boardGroup = new THREE.Group();
         const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 });
         const postL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.8, 0.28), woodMat);
@@ -501,7 +632,6 @@
             });
         }
 
-        // 바닥 클릭 표시 링
         const clickRing = new THREE.Mesh(
             new THREE.RingGeometry(0.45, 0.6, 24),
             new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0 })
@@ -510,14 +640,13 @@
         clickRing.position.y = 0.06;
         scene.add(clickRing);
 
-        // ===== 캐릭터 생성 (귀여운 표정 + 부드러운 체형/헤어 + 디테일한 기도 자세) =====
+        // ===== 캐릭터 생성 =====
         function createFaceTexture(expr) {
             const c = document.createElement('canvas');
             c.width = 256; c.height = 256;
             const ctx = c.getContext('2d');
             ctx.clearRect(0, 0, 256, 256);
 
-            // 볼터치 (수줍음·활짝웃음·하트눈일 때 더 진하게)
             const blushAlpha = (expr === 'shy' || expr === 'heart') ? 0.5 : (expr === 'happy' || expr === 'laugh') ? 0.38 : 0.25;
             ctx.fillStyle = `rgba(251, 130, 155, ${blushAlpha})`;
             ctx.beginPath(); ctx.ellipse(68, 156, 24, 14, 0, 0, Math.PI * 2); ctx.fill();
@@ -528,7 +657,6 @@
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
 
-            // 눈썹
             ctx.lineWidth = 6;
             if (expr === 'surprised') {
                 ctx.beginPath(); ctx.arc(88, 96, 14, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
@@ -541,7 +669,6 @@
                 ctx.beginPath(); ctx.moveTo(184, 106); ctx.lineTo(154, 100); ctx.stroke();
             }
 
-            // 눈 모양
             ctx.lineWidth = 7.5;
             if (expr === 'calm' || expr === 'sleepy') {
                 ctx.beginPath(); ctx.arc(88, 128, 15, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
@@ -575,7 +702,6 @@
                     ctx.beginPath(); ctx.arc(x + 3, 124, 3.5, 0, Math.PI * 2); ctx.fill();
                 });
             } else {
-                // smile, sparkle, shy
                 [88, 168].forEach(x => {
                     ctx.fillStyle = '#3b261d';
                     ctx.beginPath(); ctx.arc(x, 126, 11.5, 0, Math.PI * 2); ctx.fill();
@@ -588,49 +714,26 @@
                 }
             }
 
-            // 입 모양 (표정별 뚜렷하게 구분)
             ctx.strokeStyle = '#6b3a2e';
             ctx.fillStyle = '#f472b6';
             ctx.lineWidth = 6.5;
             if (expr === 'laugh') {
-                ctx.beginPath();
-                ctx.arc(128, 152, 20, 0, Math.PI);
-                ctx.closePath();
-                ctx.fill();
-                ctx.stroke();
+                ctx.beginPath(); ctx.arc(128, 152, 20, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
             } else if (expr === 'surprised') {
                 ctx.fillStyle = '#fb7185';
-                ctx.beginPath();
-                ctx.ellipse(128, 166, 11, 14, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(128, 166, 11, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             } else if (expr === 'sleepy') {
-                ctx.beginPath();
-                ctx.ellipse(128, 166, 9, 7, 0, 0, Math.PI * 2);
-                ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(128, 166, 9, 7, 0, 0, Math.PI * 2); ctx.stroke();
             } else if (expr === 'pout') {
-                ctx.beginPath();
-                ctx.arc(128, 174, 13, 1.18 * Math.PI, 1.82 * Math.PI);
-                ctx.stroke();
+                ctx.beginPath(); ctx.arc(128, 174, 13, 1.18 * Math.PI, 1.82 * Math.PI); ctx.stroke();
             } else if (expr === 'shy') {
-                ctx.beginPath();
-                ctx.moveTo(116, 164);
-                ctx.quadraticCurveTo(122, 170, 128, 164);
-                ctx.quadraticCurveTo(134, 170, 140, 164);
-                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(116, 164); ctx.quadraticCurveTo(122, 170, 128, 164); ctx.quadraticCurveTo(134, 170, 140, 164); ctx.stroke();
             } else if (expr === 'wink' || expr === 'proud') {
-                ctx.beginPath();
-                ctx.arc(130, 154, 16, 0.15 * Math.PI, 0.72 * Math.PI);
-                ctx.stroke();
+                ctx.beginPath(); ctx.arc(130, 154, 16, 0.15 * Math.PI, 0.72 * Math.PI); ctx.stroke();
             } else if (expr === 'heart' || expr === 'sparkle' || expr === 'happy') {
-                ctx.beginPath();
-                ctx.arc(128, 152, 17, 0.15 * Math.PI, 0.85 * Math.PI);
-                ctx.stroke();
+                ctx.beginPath(); ctx.arc(128, 152, 17, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
             } else {
-                // smile, calm
-                ctx.beginPath();
-                ctx.arc(128, 153, 13, 0.2 * Math.PI, 0.8 * Math.PI);
-                ctx.stroke();
+                ctx.beginPath(); ctx.arc(128, 153, 13, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
             }
 
             const tex = new THREE.CanvasTexture(c);
@@ -643,9 +746,7 @@
             c.width = 256; c.height = 64;
             const ctx = c.getContext('2d');
             ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-            ctx.beginPath();
-            ctx.roundRect(18, 12, 220, 40, 20);
-            ctx.fill();
+            ctx.beginPath(); ctx.roundRect(18, 12, 220, 40, 20); ctx.fill();
             ctx.font = 'bold 24px Noto Sans KR, sans-serif';
             ctx.fillStyle = '#fef3c7';
             ctx.textAlign = 'center';
@@ -750,7 +851,6 @@
                 else if (p.outfit === 'sweater') { torso.scale.x *= 1.06; torso.scale.z *= 1.08; }
                 else if (p.outfit === 'cardigan') { torso.scale.x *= 1.08; }
 
-                // 헤어 (둥근 장발 포함)
                 hairGroup.clear();
                 const cap = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
                 cap.position.y = 0.03;
@@ -789,7 +889,6 @@
                     }
                 }
 
-                // 액세서리 (고양이귀 위치 수정)
                 accGroup.clear();
                 if (p.accessory === 'sheep') {
                     const hornMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.5 });
@@ -834,20 +933,16 @@
                     accGroup.add(band);
                 }
 
-                // 손 소품
                 propGroup.clear();
-                if (p.prop === 'lantern') {
-                    const mini = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
-                    propGroup.add(mini);
-                } else if (p.prop === 'wand') {
+                if (p.prop === 'lantern') propGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })));
+                else if (p.prop === 'wand') {
                     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
                     stick.rotation.x = Math.PI / 2;
                     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
                     star.position.z = 0.28;
                     propGroup.add(stick, star);
                 } else if (p.prop === 'cup') {
-                    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-                    propGroup.add(cup);
+                    propGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.18, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc })));
                 } else if (p.prop === 'candy') {
                     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.35, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
                     stick.rotation.x = Math.PI / 2;
@@ -865,7 +960,11 @@
         myRig.root.position.set(0, 0, 5.5);
         scene.add(myRig.root);
 
-        // ===== 풍등 생성 & 부드러운 부유 =====
+        // ===== 풍등 생성 =====
+        function clearAllLanternMeshes() {
+            lanternMeshes.forEach(m => scene.remove(m));
+            lanternMeshes.clear();
+        }
         function addLanternMesh(data) {
             if (lanternMeshes.has(data.id)) return;
             const g = new THREE.Group();
@@ -892,6 +991,26 @@
                 g.add(halo);
             }
 
+            const labelCanvas = document.createElement('canvas');
+            labelCanvas.width = 256;
+            labelCanvas.height = 56;
+            const lctx = labelCanvas.getContext('2d');
+            lctx.fillStyle = isMine ? 'rgba(120, 53, 15, 0.82)' : 'rgba(15, 23, 42, 0.72)';
+            lctx.beginPath();
+            lctx.roundRect(24, 10, 208, 36, 18);
+            lctx.fill();
+            lctx.font = 'bold 21px Noto Sans KR, sans-serif';
+            lctx.fillStyle = isMine ? '#fef08a' : '#e2e8f0';
+            lctx.textAlign = 'center';
+            lctx.textBaseline = 'middle';
+            lctx.fillText((isMine ? '⭐ ' : '') + (data.author || '익명'), 128, 29);
+            const nameTag = new THREE.Sprite(
+                new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(labelCanvas), transparent: true, depthWrite: false })
+            );
+            nameTag.scale.set(2.3, 0.5, 1);
+            nameTag.position.y = -0.95 * scale;
+            g.add(nameTag);
+
             g.position.set(data.baseX, data.y ?? 2.2, data.baseZ);
             g.userData = { type: 'lantern', data };
             scene.add(g);
@@ -900,6 +1019,162 @@
 
         skyLanterns.forEach(addLanternMesh);
         rebuildBoardNotes();
+
+        // ===== Firebase 실시간 멀티플레이 연동 =====
+        function updateOnlineBadge() {
+            const badge = document.getElementById('online-badge');
+            if (!badge) return;
+            if (isMultiplayer) {
+                badge.textContent = `실시간 ${remotePlayers.size + 1}명`;
+                badge.className = 'text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full px-2 py-0.5';
+            } else {
+                badge.textContent = '로컬 체험';
+                badge.className = 'text-[11px] bg-amber-500/20 text-amber-200 border border-amber-400/30 rounded-full px-2 py-0.5';
+            }
+        }
+
+        function syncMyPresence(force = false) {
+            if (!isMultiplayer || !db) return;
+            const now = Date.now();
+            if (!force && now - lastSyncSent < 180) return;
+            lastSyncSent = now;
+            db.collection('channels').doc(currentChannel).collection('players').doc(myUid).set({
+                uid: myUid,
+                x: Number(myRig.root.position.x.toFixed(2)),
+                z: Number(myRig.root.position.z.toFixed(2)),
+                rotY: Number(myRig.root.rotation.y.toFixed(2)),
+                emote: performance.now() < emoteUntil ? activeEmote : 'none',
+                profile: myProfile,
+                updatedAt: now
+            }, { merge: true }).catch(() => {});
+        }
+
+        function unsubscribeChannel() {
+            if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+            if (unsubLanterns) { unsubLanterns(); unsubLanterns = null; }
+            if (unsubNotes) { unsubNotes(); unsubNotes = null; }
+            remotePlayers.forEach(rp => scene.remove(rp.rig.root));
+            remotePlayers.clear();
+        }
+
+        function subscribeChannel(ch) {
+            unsubscribeChannel();
+            if (!isMultiplayer || !db) return;
+            const chRef = db.collection('channels').doc(ch);
+            syncMyPresence(true);
+
+            // 1. 다른 플레이어 실시간 위치 & 캐릭터
+            unsubPlayers = chRef.collection('players').onSnapshot(snap => {
+                const now = Date.now();
+                const seen = new Set();
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    if (!d || d.uid === myUid) return;
+                    if (now - (d.updatedAt || 0) > 65000) return;
+                    seen.add(d.uid);
+                    const pKey = JSON.stringify(d.profile || {});
+                    let rp = remotePlayers.get(d.uid);
+                    if (!rp) {
+                        const rig = createCharacterRig(Object.assign({ nickname: '방문자', skin: '#ffe0c7', hair: '#2f2622', clothes: '#38bdf8', pants: '#334155', bodyType: 'normal', outfit: 'hanbok', hairStyle: 'bob', accessory: 'none', expression: 'smile', prop: 'none' }, d.profile));
+                        rig.root.position.set(d.x || 0, 0, d.z || 0);
+                        rig.root.rotation.y = d.rotY || 0;
+                        scene.add(rig.root);
+                        rp = { rig, targetPos: new THREE.Vector3(d.x || 0, 0, d.z || 0), targetRot: d.rotY || 0, profileKey: pKey, emote: d.emote || 'none', updatedAt: d.updatedAt };
+                        remotePlayers.set(d.uid, rp);
+                    } else {
+                        rp.targetPos.set(d.x || 0, 0, d.z || 0);
+                        rp.targetRot = d.rotY || 0;
+                        rp.emote = d.emote || 'none';
+                        rp.updatedAt = d.updatedAt;
+                        if (rp.profileKey !== pKey && d.profile) {
+                            rp.profileKey = pKey;
+                            rp.rig.applyProfile(d.profile);
+                        }
+                    }
+                });
+                remotePlayers.forEach((rp, uid) => {
+                    if (!seen.has(uid)) {
+                        scene.remove(rp.rig.root);
+                        remotePlayers.delete(uid);
+                    }
+                });
+                updateOnlineBadge();
+            }, () => {});
+
+            // 2. 풍등 실시간 동기화
+            let initialLanternLoad = true;
+            unsubLanterns = chRef.collection('lanterns').orderBy('ts', 'desc').limit(MAX_LANTERNS).onSnapshot(snap => {
+                const nextList = [];
+                snap.forEach(doc => {
+                    const data = Object.assign({ id: doc.id }, doc.data());
+                    nextList.push(data);
+                });
+                nextList.reverse();
+                skyLanterns = nextList;
+                const validIds = new Set(nextList.map(x => x.id));
+                lanternMeshes.forEach((mesh, id) => {
+                    if (!validIds.has(id)) {
+                        scene.remove(mesh);
+                        lanternMeshes.delete(id);
+                    }
+                });
+                nextList.forEach(item => {
+                    if (!lanternMeshes.has(item.id)) {
+                        addLanternMesh(item);
+                        if (!initialLanternLoad && item.ownerUid !== myUid) {
+                            alertLanternItem = item;
+                            document.getElementById('sky-alert-text').textContent = `${item.author || '누군가'}님이 소원 풍등을 하늘에 띄웠어요 ✨`;
+                            document.getElementById('sky-alert').classList.remove('hidden');
+                            clearTimeout(window.__alertTimer);
+                            window.__alertTimer = setTimeout(() => document.getElementById('sky-alert').classList.add('hidden'), 6000);
+                        }
+                    } else {
+                        lanternMeshes.get(item.id).userData.data = item;
+                    }
+                });
+                initialLanternLoad = false;
+                updateCounts();
+            }, () => {});
+
+            // 3. 편지지 게시판 실시간 동기화
+            unsubNotes = chRef.collection('notes').orderBy('ts', 'desc').limit(20).onSnapshot(snap => {
+                const nextNotes = [];
+                snap.forEach(doc => nextNotes.push(Object.assign({ id: doc.id }, doc.data())));
+                nextNotes.reverse();
+                boardNotes = nextNotes;
+                rebuildBoardNotes();
+                updateCounts();
+            }, () => {});
+        }
+
+        async function initFirebase() {
+            if (!window.firebase || !firebaseConfig.projectId) {
+                updateOnlineBadge();
+                return;
+            }
+            try {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+                const auth = firebase.auth();
+                const cred = await auth.signInAnonymously();
+                if (cred?.user?.uid) myUid = cred.user.uid;
+                isMultiplayer = true;
+                clearAllLanternMeshes();
+                subscribeChannel(currentChannel);
+                updateOnlineBadge();
+                showToast('🌐 실시간 멀티플레이 광장에 연결되었습니다!');
+                heartbeatTimer = setInterval(() => syncMyPresence(true), 15000);
+            } catch (err) {
+                console.warn('Firebase fallback to local:', err);
+                isMultiplayer = false;
+                updateOnlineBadge();
+            }
+        }
+
+        document.getElementById('btn-sky-alert-look').onclick = () => {
+            if (alertLanternItem) setCameraViewMode('sky', alertLanternItem);
+            document.getElementById('sky-alert').classList.add('hidden');
+        };
 
         // ===== 카메라 시점 전환 =====
         function setCameraViewMode(mode, focusLantern = null) {
@@ -967,7 +1242,7 @@
             document.getElementById('detail-edit').classList.add('hidden');
             document.getElementById('detail-save').classList.remove('hidden');
         };
-        document.getElementById('detail-save').onclick = () => {
+        document.getElementById('detail-save').onclick = async () => {
             const cleaned = filterBadWords(document.getElementById('detail-edit-input').value);
             if (!cleaned) return showToast('내용을 입력해주세요.');
             activeDetailItem.text = cleaned;
@@ -976,12 +1251,16 @@
             document.getElementById('detail-text').classList.remove('hidden');
             document.getElementById('detail-save').classList.add('hidden');
             document.getElementById('detail-edit').classList.remove('hidden');
-            if (activeDetailType === 'lantern') localStorage.setItem('wish_lanterns_' + currentChannel, JSON.stringify(skyLanterns));
-            else localStorage.setItem('wish_notes_' + currentChannel, JSON.stringify(boardNotes));
+            if (isMultiplayer && db) {
+                const col = activeDetailType === 'lantern' ? 'lanterns' : 'notes';
+                db.collection('channels').doc(currentChannel).collection(col).doc(activeDetailItem.id).update({ text: cleaned }).catch(() => {});
+            } else {
+                if (activeDetailType === 'lantern') localStorage.setItem('wish_lanterns_' + currentChannel, JSON.stringify(skyLanterns));
+                else localStorage.setItem('wish_notes_' + currentChannel, JSON.stringify(boardNotes));
+            }
             showToast('소원이 수정되었습니다.');
         };
 
-        // 소원 모아보기
         let currentListTab = 'lantern';
         function renderWishList() {
             const body = document.getElementById('list-body');
@@ -1057,31 +1336,38 @@
             lastActionTime = Date.now();
             const dirX = Math.sin(myRig.root.rotation.y);
             const dirZ = Math.cos(myRig.root.rotation.y);
+            const itemId = 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             const item = {
-                id: 'l_' + Date.now(),
+                id: itemId,
                 ownerUid: myUid,
                 author: myProfile.nickname,
                 text,
                 color: selectedLanternColor,
-                baseX: myRig.root.position.x + dirX * 2.8,
-                baseZ: myRig.root.position.z + dirZ * 2.8,
+                baseX: Number((myRig.root.position.x + dirX * 2.8).toFixed(2)),
+                baseZ: Number((myRig.root.position.z + dirZ * 2.8).toFixed(2)),
                 y: 2.0,
-                targetY: 14 + Math.random() * 14,
-                phase: Math.random() * Math.PI * 2,
-                speed: 0.45 + Math.random() * 0.25,
+                targetY: Number((14 + Math.random() * 14).toFixed(2)),
+                phase: Number((Math.random() * Math.PI * 2).toFixed(2)),
+                speed: Number((0.45 + Math.random() * 0.25).toFixed(2)),
                 ts: Date.now()
             };
-            skyLanterns.push(item);
-            if (skyLanterns.length > MAX_LANTERNS) skyLanterns.shift();
-            localStorage.setItem('wish_lanterns_' + currentChannel, JSON.stringify(skyLanterns));
-            addLanternMesh(item);
+            if (isMultiplayer && db) {
+                db.collection('channels').doc(currentChannel).collection('lanterns').doc(itemId).set(item).catch(() => {});
+            } else {
+                skyLanterns.push(item);
+                if (skyLanterns.length > MAX_LANTERNS) skyLanterns.shift();
+                localStorage.setItem('wish_lanterns_' + currentChannel, JSON.stringify(skyLanterns));
+                addLanternMesh(item);
+                updateCounts();
+            }
             document.getElementById('lantern-wish-input').value = '';
-            updateCounts();
             activeEmote = 'pray'; emoteUntil = performance.now() + 5000;
             myRig.setExpression('calm');
             activeSkyLantern = item;
             skyTrackUntil = performance.now() + 9000;
             if (cameraViewMode !== 'first') setCameraViewMode('sky', item);
+            syncMyPresence(true);
+            playSfx('lantern');
             showToast('✨ 소원 풍등이 밤하늘로 떠오릅니다!');
         };
 
@@ -1091,15 +1377,21 @@
             const text = filterBadWords(document.getElementById('note-input').value);
             if (!text) return showToast('편지 내용을 입력해주세요.');
             lastActionTime = Date.now();
-            boardNotes.push({ id: 'n_' + Date.now(), ownerUid: myUid, author: myProfile.nickname, text, style: selectedNoteStyle, ts: Date.now() });
-            localStorage.setItem('wish_notes_' + currentChannel, JSON.stringify(boardNotes));
-            rebuildBoardNotes();
+            const noteId = 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const noteItem = { id: noteId, ownerUid: myUid, author: myProfile.nickname, text, style: selectedNoteStyle, ts: Date.now() };
+            if (isMultiplayer && db) {
+                db.collection('channels').doc(currentChannel).collection('notes').doc(noteId).set(noteItem).catch(() => {});
+            } else {
+                boardNotes.push(noteItem);
+                localStorage.setItem('wish_notes_' + currentChannel, JSON.stringify(boardNotes));
+                rebuildBoardNotes();
+                updateCounts();
+            }
             document.getElementById('note-input').value = '';
-            updateCounts();
+            playSfx('note');
             showToast('💌 게시판에 소원 편지가 붙었습니다!');
         };
 
-        // 캐릭터 커스터마이징
         document.getElementById('nickname-input').value = myProfile.nickname;
         document.getElementById('color-skin').value = myProfile.skin;
         document.getElementById('color-hair').value = myProfile.hair;
@@ -1145,29 +1437,34 @@
             showToast('🎲 캐릭터를 랜덤으로 꾸몄어요!');
         };
 
-        // 감정표현
         const emoteExprMap = { pray: 'calm', wave: 'happy', cheer: 'sparkle', sit: 'calm', dance: 'wink' };
         document.querySelectorAll('.emote-btn').forEach(btn => {
             btn.onclick = () => {
                 activeEmote = btn.dataset.emote;
                 emoteUntil = performance.now() + 4500;
                 myRig.setExpression(emoteExprMap[activeEmote] || myProfile.expression);
+                syncMyPresence(true);
+                playSfx('emote');
             };
         });
 
-        // 채널 선택
         document.getElementById('btn-channel').onclick = () => document.getElementById('channel-modal').classList.remove('hidden');
         document.getElementById('channel-close').onclick = () => document.getElementById('channel-modal').classList.add('hidden');
         document.querySelectorAll('.ch-btn').forEach(btn => {
             btn.onclick = () => {
-                currentChannel = btn.dataset.ch;
+                const nextCh = btn.dataset.ch;
+                if (nextCh === currentChannel) { document.getElementById('channel-modal').classList.add('hidden'); return; }
+                currentChannel = nextCh;
                 document.getElementById('btn-channel').textContent = '🌐 ' + btn.dataset.name;
                 document.getElementById('channel-modal').classList.add('hidden');
+                if (isMultiplayer) {
+                    clearAllLanternMeshes();
+                    subscribeChannel(currentChannel);
+                }
                 showToast(`${btn.dataset.name} 채널로 이동했습니다.`);
             };
         });
 
-        // UI 접기 & 스크린샷
         let uiHidden = false;
         document.getElementById('btn-toggle-ui').onclick = () => {
             uiHidden = !uiHidden;
@@ -1184,7 +1481,7 @@
             showToast('📷 현재 장면을 사진으로 저장했습니다!');
         };
 
-        // ===== 키보드(한글/영어 겸용) & 마우스 입력 =====
+        // ===== 키보드 & 마우스 입력 =====
         const keys = { f: false, b: false, l: false, r: false };
         function handleKey(e, isDown) {
             if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -1211,7 +1508,14 @@
             downX = e.clientX; downY = e.clientY;
             if (cameraViewMode === 'first') {
                 isFpDragging = true;
-                skyTrackUntil = 0; // 직접 드래그하면 자동 추적 해제
+                skyTrackUntil = 0;
+                lastPx = e.clientX; lastPy = e.clientY;
+            }
+        });
+        window.addEventListener('pointermove', e => {
+            if (cameraViewMode === 'first' && isFpDragging) {
+                fpYaw -= (e.clientX - lastPx) * 0.005;
+                fpPitch = Math.max(-0.5, Math.min(0.85, fpPitch - (e.clientY - lastPy) * 0.004));
                 lastPx = e.clientX; lastPy = e.clientY;
             }
         });
@@ -1245,6 +1549,40 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
+        // ===== 공용 관절 애니메이션 =====
+        function applyRigAnimation(rig, em, isMoving, elapsed, dt) {
+            const lerpF = Math.min(1, dt * 8.5);
+            let tArmLX = 0, tArmRX = 0, tArmLZ = 0, tArmRZ = 0;
+            let tLegLX = 0, tLegRX = 0;
+            let tHeadX = 0, tHeadZ = 0;
+            let tBodyY = Math.sin(elapsed * 2.2) * 0.03;
+
+            if (em === 'pray') {
+                tArmLX = -1.15; tArmRX = -1.15; tArmLZ = -0.35; tArmRZ = 0.35; tHeadX = -0.22; tBodyY = Math.sin(elapsed * 2.0) * 0.02;
+            } else if (em === 'wave') {
+                tArmRX = -2.3; tArmRZ = -0.35 + Math.sin(elapsed * 9) * 0.35; tHeadZ = Math.sin(elapsed * 4) * 0.08;
+            } else if (em === 'cheer') {
+                tArmLX = -2.5; tArmRX = -2.5; tArmLZ = 0.28; tArmRZ = -0.28; tBodyY = Math.abs(Math.sin(elapsed * 6.5)) * 0.16;
+            } else if (em === 'dance') {
+                tArmLX = Math.sin(elapsed * 7.5) * 1.05; tArmRX = -Math.sin(elapsed * 7.5) * 1.05; tHeadZ = Math.sin(elapsed * 4.5) * 0.18; tBodyY = Math.abs(Math.sin(elapsed * 7.5)) * 0.12;
+            } else if (em === 'sit') {
+                tBodyY = -0.35; tLegLX = -1.2; tLegRX = -1.2;
+            } else if (isMoving) {
+                const swing = Math.sin(elapsed * 10.5);
+                tLegLX = swing * 0.65; tLegRX = -swing * 0.65; tArmLX = -swing * 0.5; tArmRX = swing * 0.5; tBodyY = Math.abs(swing) * 0.08;
+            }
+
+            rig.armL.rotation.x += (tArmLX - rig.armL.rotation.x) * lerpF;
+            rig.armR.rotation.x += (tArmRX - rig.armR.rotation.x) * lerpF;
+            rig.armL.rotation.z += (tArmLZ - rig.armL.rotation.z) * lerpF;
+            rig.armR.rotation.z += (tArmRZ - rig.armR.rotation.z) * lerpF;
+            rig.legL.rotation.x += (tLegLX - rig.legL.rotation.x) * lerpF;
+            rig.legR.rotation.x += (tLegRX - rig.legR.rotation.x) * lerpF;
+            rig.headGroup.rotation.x += (tHeadX - rig.headGroup.rotation.x) * lerpF;
+            rig.headGroup.rotation.z += (tHeadZ - rig.headGroup.rotation.z) * lerpF;
+            rig.body.position.y += (tBodyY - rig.body.position.y) * lerpF;
+        }
+
         // ===== 애니메이션 루프 =====
         const clock = new THREE.Clock();
         const camDir = new THREE.Vector3();
@@ -1256,12 +1594,10 @@
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.elapsedTime;
 
-            // 모닥불 일렁임
             flame.scale.set(1 + Math.sin(elapsed * 9) * 0.08, 1 + Math.cos(elapsed * 11) * 0.12, 1);
             fireLight.intensity = 2.0 + Math.sin(elapsed * 8) * 0.35;
             clickRing.material.opacity = Math.max(0, clickRing.material.opacity - dt * 1.4);
 
-            // 풍등 부드러운 상승 & 부유
             skyLanterns.forEach(item => {
                 if (item.y < item.targetY) item.y += (item.targetY - item.y) * Math.min(1, dt * 0.38) + dt * 0.18;
                 const mesh = lanternMeshes.get(item.id);
@@ -1273,7 +1609,6 @@
                 }
             });
 
-            // 캐릭터 이동
             moveVec.set(0, 0, 0);
             if (cameraViewMode === 'first') {
                 camDir.set(Math.sin(fpYaw), 0, Math.cos(fpYaw)).normalize();
@@ -1307,61 +1642,26 @@
                     controls.target.set(myRig.root.position.x, myRig.root.position.y + 1.8, myRig.root.position.z);
                     camera.position.addScaledVector(moveVec, spd * dt);
                 }
+                syncMyPresence(false);
             }
 
-            // 감정표현 만료
             const em = performance.now() < emoteUntil ? activeEmote : 'none';
             if (em === 'none' && activeEmote !== 'none') {
                 activeEmote = 'none';
                 myRig.setExpression(myProfile.expression);
+                syncMyPresence(true);
             }
 
-            // 목표 관절 각도/위치 초기화 (호흡 애니메이션 포함)
-            const lerpF = Math.min(1, dt * 8.5);
-            let tArmLX = 0, tArmRX = 0, tArmLZ = 0, tArmRZ = 0;
-            let tLegLX = 0, tLegRX = 0;
-            let tHeadX = 0, tHeadZ = 0;
-            let tBodyY = Math.sin(elapsed * 2.2) * 0.03;
+            applyRigAnimation(myRig, em, isMoving, elapsed, dt);
 
-            if (em === 'pray') {
-                tArmLX = -1.15; tArmRX = -1.15;
-                tArmLZ = -0.35; tArmRZ = 0.35;
-                tHeadX = -0.22;
-                tBodyY = Math.sin(elapsed * 2.0) * 0.02;
-            } else if (em === 'wave') {
-                tArmRX = -2.3;
-                tArmRZ = -0.35 + Math.sin(elapsed * 9) * 0.35;
-                tHeadZ = Math.sin(elapsed * 4) * 0.08;
-            } else if (em === 'cheer') {
-                tArmLX = -2.5; tArmRX = -2.5;
-                tArmLZ = 0.28; tArmRZ = -0.28;
-                tBodyY = Math.abs(Math.sin(elapsed * 6.5)) * 0.16;
-            } else if (em === 'dance') {
-                tArmLX = Math.sin(elapsed * 7.5) * 1.05; tArmRX = -Math.sin(elapsed * 7.5) * 1.05;
-                tHeadZ = Math.sin(elapsed * 4.5) * 0.18; tBodyY = Math.abs(Math.sin(elapsed * 7.5)) * 0.12;
-            } else if (em === 'sit') {
-                tBodyY = -0.35; tLegLX = -1.2; tLegRX = -1.2;
-            } else if (isMoving) {
-                const swing = Math.sin(elapsed * 10.5);
-                tLegLX = swing * 0.65;
-                tLegRX = -swing * 0.65;
-                tArmLX = -swing * 0.5;
-                tArmRX = swing * 0.5;
-                tBodyY = Math.abs(swing) * 0.08;
-            }
+            // 다른 플레이어 보간 이동 & 모션
+            remotePlayers.forEach(rp => {
+                const dist = rp.rig.root.position.distanceTo(rp.targetPos);
+                rp.rig.root.position.lerp(rp.targetPos, Math.min(1, dt * 8));
+                rp.rig.root.rotation.y += (rp.targetRot - rp.rig.root.rotation.y) * Math.min(1, dt * 8);
+                applyRigAnimation(rp.rig, rp.emote || 'none', dist > 0.15, elapsed, dt);
+            });
 
-            // 계산된 목표 각도/위치를 캐릭터 관절에 부드럽게 적용
-            myRig.armL.rotation.x += (tArmLX - myRig.armL.rotation.x) * lerpF;
-            myRig.armR.rotation.x += (tArmRX - myRig.armR.rotation.x) * lerpF;
-            myRig.armL.rotation.z += (tArmLZ - myRig.armL.rotation.z) * lerpF;
-            myRig.armR.rotation.z += (tArmRZ - myRig.armR.rotation.z) * lerpF;
-            myRig.legL.rotation.x += (tLegLX - myRig.legL.rotation.x) * lerpF;
-            myRig.legR.rotation.x += (tLegRX - myRig.legR.rotation.x) * lerpF;
-            myRig.headGroup.rotation.x += (tHeadX - myRig.headGroup.rotation.x) * lerpF;
-            myRig.headGroup.rotation.z += (tHeadZ - myRig.headGroup.rotation.z) * lerpF;
-            myRig.body.position.y += (tBodyY - myRig.body.position.y) * lerpF;
-
-            // 카메라 업데이트 (풍등 발사 시 시선 자동 추적)
             if (activeSkyLantern && performance.now() < skyTrackUntil) {
                 const lMesh = lanternMeshes.get(activeSkyLantern.id);
                 if (lMesh) {
@@ -1394,7 +1694,10 @@
             renderer.render(scene, camera);
         }
 
-        window.onload = () => animate();
+        window.onload = () => {
+            animate();
+            initFirebase();
+        };
     </script>
 </body>
 </html>
