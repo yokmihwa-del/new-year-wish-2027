@@ -720,12 +720,12 @@
 
         function createNameSprite(nick) {
             const c = document.createElement('canvas');
-            c.width = 320; c.height = 72;
+            c.width = 360; c.height = 72;
             const ctx = c.getContext('2d');
             const label = (nick || '익명').slice(0, 12);
-            ctx.font = 'bold 30px Pretendard, system-ui, sans-serif';
-            const tw = Math.min(280, ctx.measureText(label).width + 36);
-            const x = (320 - tw) / 2;
+            ctx.font = 'bold 28px Pretendard, system-ui, sans-serif';
+            const tw = Math.min(340, ctx.measureText(label).width + 36);
+            const x = (360 - tw) / 2;
             ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
             ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
             ctx.lineWidth = 3;
@@ -736,37 +736,38 @@
             ctx.fillStyle = '#fef3c7';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(label, 160, 37);
+            ctx.fillText(label, 180, 37);
             const tex = new THREE.CanvasTexture(c);
             tex.needsUpdate = true;
             const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
             const sp = new THREE.Sprite(mat);
-            sp.scale.set(1.85, 0.42, 1);
+            sp.scale.set(2.05, 0.42, 1);
             sp.position.set(0, 1.72, 0);
             sp.renderOrder = 10;
             return sp;
         }
 
-        function updateNameSprite(sprite, nick) {
+        function updateNameSprite(sprite, nick, isAfk = false) {
             if (!sprite) return;
             const c = document.createElement('canvas');
-            c.width = 320; c.height = 72;
+            c.width = 360; c.height = 72;
             const ctx = c.getContext('2d');
-            const label = (nick || '익명').slice(0, 12);
-            ctx.font = 'bold 30px Pretendard, system-ui, sans-serif';
-            const tw = Math.min(280, ctx.measureText(label).width + 36);
-            const x = (320 - tw) / 2;
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-            ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+            const base = (nick || '익명').slice(0, 12);
+            const label = isAfk ? `${base} (잠수)` : base;
+            ctx.font = 'bold 28px Pretendard, system-ui, sans-serif';
+            const tw = Math.min(340, ctx.measureText(label).width + 36);
+            const x = (360 - tw) / 2;
+            ctx.fillStyle = isAfk ? 'rgba(30, 41, 59, 0.82)' : 'rgba(15, 23, 42, 0.78)';
+            ctx.strokeStyle = isAfk ? 'rgba(148, 163, 184, 0.75)' : 'rgba(251, 191, 36, 0.8)';
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.roundRect(x, 12, tw, 48, 24);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#fef3c7';
+            ctx.fillStyle = isAfk ? '#cbd5e1' : '#fef3c7';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(label, 160, 37);
+            ctx.fillText(label, 180, 37);
             const nextTex = new THREE.CanvasTexture(c);
             nextTex.needsUpdate = true;
             sprite.material.map?.dispose();
@@ -888,7 +889,7 @@
             myRig.facePlane.material.map?.dispose();
             myRig.facePlane.material.map = drawFaceCanvas(profile.face);
             myRig.facePlane.material.needsUpdate = true;
-            updateNameSprite(myRig.nameSprite, profile.nick);
+            updateNameSprite(myRig.nameSprite, profile.nick, myAfk);
         }
 
         const charNickInput = document.getElementById('char-nick');
@@ -902,7 +903,7 @@
             profile.nick = e.target.value.trim() || '익명';
             wishNickInput.value = profile.nick;
             noteNickInput.value = profile.nick;
-            updateNameSprite(myRig.nameSprite, profile.nick);
+            updateNameSprite(myRig.nameSprite, profile.nick, myAfk);
             syncMyPlayer(true);
         };
         document.getElementById('btn-random-nick').onclick = () => {
@@ -910,7 +911,7 @@
             charNickInput.value = profile.nick;
             wishNickInput.value = profile.nick;
             noteNickInput.value = profile.nick;
-            updateNameSprite(myRig.nameSprite, profile.nick);
+            updateNameSprite(myRig.nameSprite, profile.nick, myAfk);
             syncMyPlayer(true);
             showToast(`🎲 닉네임이 '${profile.nick}'(으)로 변경됐어요!`);
         };
@@ -1134,7 +1135,7 @@
             syncMyPlayer(true);
         };
 
-        // 스샷(스크린샷) 저장 기능 — 전체 메뉴 잠시 숨김 후 깔끔하게 촬영
+        // 스샷(스크린샷) 저장 기능
         document.getElementById('btn-shot').onclick = () => {
             const uiEls = [...document.querySelectorAll('body > div, body > aside')].filter(el => el.id !== 'canvas-container' && el.id !== 'toast');
             const prevHidden = uiEls.map(el => el.style.visibility);
@@ -1201,12 +1202,31 @@
         };
 
         // =========================
-        // Firebase 실시간 동기화 시작
+        // Firebase 실시간 동기화 시작 (60초 자동 잠수 표시 포함)
         // =========================
         let lastSyncTime = 0;
+        let lastActiveAt = Date.now();
+        let myAfk = false;
+        const markActive = () => {
+            lastActiveAt = Date.now();
+            if (myAfk) {
+                myAfk = false;
+                updateNameSprite(myRig.nameSprite, profile.nick, false);
+                syncMyPlayer(true);
+            }
+        };
+        ['keydown', 'pointerdown', 'touchstart', 'wheel'].forEach(ev =>
+            window.addEventListener(ev, markActive, { passive: true })
+        );
+
         function syncMyPlayer(force = false) {
             if (!onlineEnabled || !db || !myUid) return;
             const now = Date.now();
+            const isAfk = (now - lastActiveAt) > 60000;
+            if (isAfk !== myAfk) {
+                myAfk = isAfk;
+                updateNameSprite(myRig.nameSprite, profile.nick, myAfk);
+            }
             if (!force && now - lastSyncTime < 220) return;
             lastSyncTime = now;
             setDoc(doc(db, 'players', myUid), {
@@ -1214,6 +1234,7 @@
                 z: Number(myRig.root.position.z.toFixed(2)),
                 ry: Number(myRig.root.rotation.y.toFixed(2)),
                 emote: activeEmote || null,
+                afk: myAfk,
                 channel: currentChannel,
                 profile: { ...profile },
                 updatedAt: now,
@@ -1263,14 +1284,18 @@
                             scene.add(rig.root);
                             rp = {
                                 rig, targetX: d.x || 0, targetZ: d.z || 0, targetRy: d.ry || 0,
-                                emote: d.emote || null, channel: ch, profileStr: JSON.stringify(d.profile || {})
+                                emote: d.emote || null, afk: Boolean(d.afk), channel: ch, profileStr: JSON.stringify(d.profile || {})
                             };
+                            updateNameSprite(rp.rig.nameSprite, d.profile?.nick || '익명', rp.afk);
                             remotePlayers.set(id, rp);
                         } else {
                             rp.targetX = d.x || 0;
                             rp.targetZ = d.z || 0;
                             rp.targetRy = d.ry || 0;
                             rp.emote = d.emote || null;
+                            const nextAfk = Boolean(d.afk);
+                            const afkChanged = nextAfk !== rp.afk;
+                            rp.afk = nextAfk;
                             rp.channel = ch;
                             const nextProfStr = JSON.stringify(d.profile || {});
                             if (nextProfStr !== rp.profileStr && d.profile) {
@@ -1282,7 +1307,9 @@
                                 rp.rig.facePlane.material.map?.dispose();
                                 rp.rig.facePlane.material.map = drawFaceCanvas(d.profile.face || 0);
                                 rp.rig.facePlane.material.needsUpdate = true;
-                                updateNameSprite(rp.rig.nameSprite, d.profile.nick || '익명');
+                                updateNameSprite(rp.rig.nameSprite, d.profile.nick || '익명', rp.afk);
+                            } else if (afkChanged) {
+                                updateNameSprite(rp.rig.nameSprite, d.profile?.nick || '익명', rp.afk);
                             }
                         }
                         rp.rig.root.visible = (String(rp.channel) === String(currentChannel));
