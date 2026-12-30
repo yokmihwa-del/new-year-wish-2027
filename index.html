@@ -55,6 +55,7 @@
         </div>
 
         <div class="flex items-center gap-1.5 pointer-events-auto">
+            <button id="archive-btn" class="glass-btn rounded-full px-2.5 py-1.5 text-xs text-amber-200" title="전체 풍등 및 편지 모아보기">📜 모아보기</button>
             <button id="bgm-btn" class="glass-btn rounded-full px-2.5 py-1.5 text-xs" title="배경음악 켜기/끄기">🔇 BGM</button>
             <button id="shot-btn" class="glass-btn rounded-full px-2.5 py-1.5 text-xs" title="스크린샷 저장">📷 스샷</button>
             <button id="toggle-ui-btn" class="glass-btn rounded-full px-2.5 py-1.5 text-xs">UI 접기</button>
@@ -159,7 +160,7 @@
             </div>
 
             <div class="mb-2">
-                <div class="text-[11px] text-slate-300 mb-1">머리스타일 (12종 · 눈 안가림)</div>
+                <div class="text-[11px] text-slate-300 mb-1">머리스타일 (24종 · 눈 안가림)</div>
                 <div class="flex flex-wrap gap-1" id="hair-styles"></div>
             </div>
         </div>
@@ -174,7 +175,6 @@
             <button class="emote-btn glass-btn rounded-full px-2.5 py-1 text-[11px]" data-emote="sit">🪑 앉기</button>
             <button class="emote-btn glass-btn rounded-full px-2.5 py-1 text-[11px]" data-emote="dance">💃 춤</button>
             <button class="emote-btn glass-btn rounded-full px-2.5 py-1 text-[11px]" data-emote="clap">👏 박수</button>
-            <button class="emote-btn glass-btn rounded-full px-2.5 py-1 text-[11px]" data-emote="heart">🫶 하트</button>
             <button class="emote-btn glass-btn rounded-full px-2.5 py-1 text-[11px]" data-emote="bow">🙇 꾸벅</button>
             <button class="emote-btn glass-btn rounded-full px-2.5 py-1 text-[11px]" data-emote="stretch">🙆 기지개</button>
             <button class="emote-btn glass-btn rounded-full px-2.5 py-1 text-[11px]" data-emote="jump">✨ 점프</button>
@@ -191,9 +191,33 @@
         <div class="glass rounded-2xl p-5 w-full max-w-sm shadow-2xl">
             <div class="flex items-center justify-between mb-2">
                 <span id="modal-author" class="text-xs font-bold text-amber-300">작성자</span>
+                <span id="modal-mine-badge" class="hidden text-[10px] bg-amber-400/20 text-amber-200 border border-amber-300/40 rounded-full px-2 py-0.5 font-bold">내 풍등</span>
                 <button id="modal-close" class="text-slate-400 hover:text-white text-sm">✕</button>
             </div>
             <p id="modal-text" class="text-sm text-white leading-relaxed break-words"></p>
+        </div>
+    </div>
+
+    <!-- 종합 모아보기 모달 (풍등 + 편지) -->
+    <div id="archive-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass rounded-2xl p-5 w-full max-w-xl max-h-[82vh] flex flex-col shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-amber-300">📜 소원 광장 종합 모아보기</span>
+                    <span id="archive-counts" class="text-[11px] text-slate-300"></span>
+                </div>
+                <button id="archive-close" class="text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+                <button class="archive-tab glass-btn active rounded-full px-3 py-1 text-xs" data-archive="all">전체</button>
+                <button class="archive-tab glass-btn rounded-full px-3 py-1 text-xs" data-archive="lanterns">🏮 풍등</button>
+                <button class="archive-tab glass-btn rounded-full px-3 py-1 text-xs" data-archive="mine">⭐ 내 풍등</button>
+                <button class="archive-tab glass-btn rounded-full px-3 py-1 text-xs" data-archive="notes">💌 편지</button>
+                <input id="archive-search" type="text" placeholder="작성자·내용 검색..." class="flex-1 min-w-[140px] rounded-full bg-slate-900/80 border border-white/15 px-3 py-1 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+            </div>
+
+            <div id="archive-list" class="overflow-y-auto custom-scroll space-y-2 pr-1 flex-1"></div>
         </div>
     </div>
 
@@ -206,13 +230,16 @@
         const HAIR_STYLES = {
             default: '기본', bob: '단발', twin: '양갈래', ponytail: '포니테일',
             bun: '똥머리', doublebun: '만두머리', long: '장발', curly: '곱슬',
-            shortbob: '보브', sport: '스포츠', part: '가르마', bowl: '바가지'
+            shortbob: '보브', sport: '스포츠', part: '가르마', bowl: '바가지',
+            halfup: '반묶음', braid: '땋은머리', twinbraid: '양갈래땋기', highpony: '하이포니',
+            sidebun: '사이드번', hime: '히메컷', wolf: '울프컷', beret: '베레모',
+            ribbonpin: '리본핀', catears: '고양이귀', bunnyears: '토끼귀', crown: '왕관'
         };
         const EXPR_LABELS = {
             smile: '미소', happy: '행복', laugh: '하하웃음', excited: '신남',
             shy: '부끄', blush: '발그레', tongue: '메롱', joytear: '웃픈눈물',
             surprised: '깜짝', grin: '씨익(이빨)', blank: '무표정', sunglasses: '선글라스',
-            angel: '천사링', sweat: '식은땀', kiss: '뽀뽀하트', wink: '윙크',
+            sweat: '식은땀', kiss: '뽀뽀하트', wink: '윙크',
             glasses: '안경', sad: '슬픔', sleepy: '졸림', pout: '뾰로통',
             flutter: '설렘', smug: '우쭐', dizzy: '어지러움', cool: '쿨',
             dazed: '멍', teary: '울먹', love: '반함', smirk: '히죽'
@@ -451,11 +478,11 @@
                 }
             }
 
-            // 천사링 (angel)
+            // 천사링 (angel) - 이마를 가리지 않도록 캔버스 맨 위로 이동 (3D 캐릭터는 별도 3D 후광 표시)
             if (expr === 'angel') {
                 ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = 8;
-                ctx.beginPath(); ctx.ellipse(128, 62, 56, 14, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.ellipse(128, 22, 46, 10, 0, 0, Math.PI * 2); ctx.stroke();
             }
 
             // 뿔테 안경 (glasses)
@@ -850,13 +877,24 @@
                 addHairCap(0.115, Math.PI * 0.43);
 
                 if (style === 'bob') {
-                    addSideStrand(-1, 0.42, -0.02, -0.03, 0.105);
-                    addSideStrand(1, 0.42, -0.02, -0.03, 0.105);
-                    addBackDrape(0.68, 0.48, -0.08);
-                    // 살짝 안으로 말린 귀밑머리 볼륨
+                    // 눈을 가리지 않도록 짧고 깔끔하게 정리한 C컬 단발
+                    const crownWrap = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.456, 24, 18, Math.PI * 0.58, Math.PI * 1.84, Math.PI * 0.28, Math.PI * 0.28),
+                        hairMat
+                    );
+                    crownWrap.position.set(0, 0.13, -0.04);
+                    crownWrap.scale.set(1.01, 0.9, 0.98);
+                    hairGroup.add(crownWrap);
+
+                    addSideStrand(-1, 0.22, 0.1, -0.05, 0.088);
+                    addSideStrand(1, 0.22, 0.1, -0.05, 0.088);
+                    addBackDrape(0.58, 0.24, 0.04);
+
+                    // 목선/귀밑에서 짧게 감기는 부드러운 C컬 끝단
                     [-1, 1].forEach(side => {
-                        const curl = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), hairMat);
-                        curl.position.set(side * 0.37, -0.22, 0.02);
+                        const curl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 14), hairMat);
+                        curl.scale.set(1.05, 0.85, 0.95);
+                        curl.position.set(side * 0.37, -0.04, -0.02);
                         hairGroup.add(curl);
                     });
                 } else if (style === 'shortbob') {
@@ -946,6 +984,128 @@
                     hairGroup.add(brim);
                     addSideStrand(-1, 0.22, 0.08, -0.04, 0.095);
                     addSideStrand(1, 0.22, 0.08, -0.04, 0.095);
+                } else if (style === 'halfup') {
+                    addSideStrand(-1, 0.5, -0.06, -0.04, 0.095);
+                    addSideStrand(1, 0.5, -0.06, -0.04, 0.095);
+                    addBackDrape(0.7, 0.72, -0.2);
+                    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.06), ribbonMat);
+                    clip.position.set(0, 0.22, -0.45);
+                    hairGroup.add(clip);
+                } else if (style === 'braid') {
+                    addSideStrand(-1, 0.3, 0.02, -0.04, 0.09);
+                    addSideStrand(1, 0.3, 0.02, -0.04, 0.09);
+                    for (let i = 0; i < 4; i++) {
+                        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.105 - i * 0.012, 14, 12), hairMat);
+                        bead.position.set(0, 0.08 - i * 0.16, -0.44 - i * 0.03);
+                        hairGroup.add(bead);
+                    }
+                    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 14), ribbonMat);
+                    tie.position.set(0, -0.44, -0.54);
+                    tie.rotation.x = Math.PI / 2;
+                    hairGroup.add(tie);
+                } else if (style === 'twinbraid') {
+                    [-1, 1].forEach(side => {
+                        for (let i = 0; i < 4; i++) {
+                            const bead = new THREE.Mesh(new THREE.SphereGeometry(0.095 - i * 0.01, 12, 10), hairMat);
+                            bead.position.set(side * (0.43 + i * 0.03), 0.05 - i * 0.15, -0.05);
+                            hairGroup.add(bead);
+                        }
+                        const tie = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.02, 8, 14), ribbonMat);
+                        tie.position.set(side * 0.52, -0.46, -0.05);
+                        tie.rotation.x = Math.PI / 2;
+                        hairGroup.add(tie);
+                    });
+                } else if (style === 'highpony') {
+                    const band = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.028, 10, 18), ribbonMat);
+                    band.position.set(0, 0.42, -0.34);
+                    band.rotation.x = 0.5;
+                    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.56, 14), hairMat);
+                    tail.position.set(0, 0.18, -0.54);
+                    tail.rotation.x = 0.48;
+                    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), hairMat);
+                    tip.position.set(0, -0.06, -0.68);
+                    hairGroup.add(band, tail, tip);
+                } else if (style === 'sidebun') {
+                    const band = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.024, 10, 18), ribbonMat);
+                    band.rotation.y = Math.PI / 2;
+                    band.position.set(0.42, 0.18, -0.08);
+                    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), hairMat);
+                    bun.position.set(0.48, 0.18, -0.08);
+                    hairGroup.add(band, bun);
+                    addSideStrand(-1, 0.28, 0.04, -0.04, 0.088);
+                } else if (style === 'hime') {
+                    addSideStrand(-1, 0.48, -0.04, 0.06, 0.105);
+                    addSideStrand(1, 0.48, -0.04, 0.06, 0.105);
+                    addBackDrape(0.72, 0.78, -0.22);
+                } else if (style === 'wolf') {
+                    addSideStrand(-1, 0.34, 0.02, -0.04, 0.095);
+                    addSideStrand(1, 0.34, 0.02, -0.04, 0.095);
+                    addBackDrape(0.68, 0.58, -0.14);
+                    for (let i = -2; i <= 2; i++) {
+                        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.26, 8), hairMat);
+                        spike.position.set(i * 0.14, -0.34, -0.34);
+                        spike.rotation.x = Math.PI * 0.85;
+                        hairGroup.add(spike);
+                    }
+                } else if (style === 'beret') {
+                    addSideStrand(-1, 0.26, 0.04, -0.04, 0.09);
+                    addSideStrand(1, 0.26, 0.04, -0.04, 0.09);
+                    const hatMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.85 });
+                    const beret = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 14), hatMat);
+                    beret.scale.set(1.08, 0.34, 1.08);
+                    beret.position.set(0.06, 0.43, -0.04);
+                    beret.rotation.z = -0.2;
+                    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), hatMat);
+                    tip.position.set(0.09, 0.58, -0.04);
+                    hairGroup.add(beret, tip);
+                } else if (style === 'ribbonpin') {
+                    addSideStrand(-1, 0.28, 0.04, -0.04, 0.09);
+                    addSideStrand(1, 0.28, 0.04, -0.04, 0.09);
+                    addBackDrape(0.64, 0.46, -0.08);
+                    const rL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 8), ribbonMat);
+                    rL.position.set(0.28, 0.42, 0.16);
+                    rL.rotation.z = -Math.PI / 2;
+                    const rR = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 8), ribbonMat);
+                    rR.position.set(0.42, 0.42, 0.16);
+                    rR.rotation.z = Math.PI / 2;
+                    const center = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), ribbonMat);
+                    center.position.set(0.35, 0.42, 0.16);
+                    hairGroup.add(rL, rR, center);
+                } else if (style === 'catears') {
+                    addSideStrand(-1, 0.26, 0.04, -0.04, 0.09);
+                    addSideStrand(1, 0.26, 0.04, -0.04, 0.09);
+                    [-1, 1].forEach(side => {
+                        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 4), hairMat);
+                        ear.position.set(side * 0.25, 0.48, 0.02);
+                        ear.rotation.z = side * -0.3;
+                        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.15, 4), ribbonMat);
+                        inner.position.set(side * 0.25, 0.47, 0.07);
+                        inner.rotation.z = side * -0.3;
+                        hairGroup.add(ear, inner);
+                    });
+                } else if (style === 'bunnyears') {
+                    addSideStrand(-1, 0.26, 0.04, -0.04, 0.09);
+                    addSideStrand(1, 0.26, 0.04, -0.04, 0.09);
+                    [-1, 1].forEach(side => {
+                        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), hairMat);
+                        ear.scale.set(0.75, 2.5, 0.55);
+                        ear.position.set(side * 0.19, 0.62, 0.0);
+                        ear.rotation.z = side * -0.15;
+                        hairGroup.add(ear);
+                    });
+                } else if (style === 'crown') {
+                    addSideStrand(-1, 0.28, 0.04, -0.04, 0.09);
+                    addSideStrand(1, 0.28, 0.04, -0.04, 0.09);
+                    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.25 });
+                    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.14, 16, 1, true), goldMat);
+                    base.position.set(0, 0.47, 0);
+                    hairGroup.add(base);
+                    for (let i = 0; i < 5; i++) {
+                        const a = (i / 5) * Math.PI * 2;
+                        const pt = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), goldMat);
+                        pt.position.set(Math.cos(a) * 0.22, 0.59, Math.sin(a) * 0.22);
+                        hairGroup.add(pt);
+                    }
                 } else {
                     // 기본: 깔끔한 옆머리 살짝 + 둥근 뒷머리
                     addSideStrand(-1, 0.24, 0.07, -0.05, 0.085);
@@ -953,6 +1113,16 @@
                 }
             }
             buildHair(profile.hairStyle || 'default');
+
+            // 3D 천사링 (머리 위 공중에 떠 있는 후광)
+            const haloMesh = new THREE.Mesh(
+                new THREE.TorusGeometry(0.32, 0.032, 12, 32),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            haloMesh.rotation.x = Math.PI / 2;
+            haloMesh.position.set(0, 0.68, 0);
+            haloMesh.visible = profile.expression === 'angel';
+            headGroup.add(haloMesh);
 
             // 얼굴 평면을 앞으로 살짝 띄워 구체에 눈이 파묻혀 날카롭게 잘리는 현상 방지
             const facePlane = new THREE.Mesh(
@@ -991,6 +1161,7 @@
                 hairMat.color.set(p.hair);
                 buildHair(p.hairStyle || 'default');
                 clothMat.color.set(p.clothes);
+                haloMesh.visible = p.expression === 'angel';
                 facePlane.material.map.dispose();
                 facePlane.material.map = createFaceTexture(p.expression, p.eyeStyle || 'default');
                 facePlane.material.needsUpdate = true;
@@ -1012,11 +1183,77 @@
 
         function spawnLantern(data) {
             const g = new THREE.Group();
+            const isMine = !!data.isMine;
             const mat = new THREE.MeshBasicMaterial({ color: data.color || '#fbbf24' });
             const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.32, 0.9, 12), mat);
             g.add(body);
+
+            // 내가 날린 풍등은 금빛 하단 링과 살짝 큰 비율로 구분
+            if (isMine) {
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.46, 0.055, 10, 24),
+                    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+                );
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = -0.46;
+                g.add(ring);
+
+                const crownRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.53, 0.035, 10, 24),
+                    new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+                );
+                crownRing.rotation.x = Math.PI / 2;
+                crownRing.position.y = 0.46;
+                g.add(crownRing);
+
+                g.scale.setScalar(1.18);
+                g.userData.mineRing = ring;
+            }
+
+            // 풍등 주변 반딧불처럼 은은하게 떠다니는 빛 입자(과하지 않게 소량 배치)
+            const fireflyCount = isMine ? 9 : 6;
+            const fireflyPos = new Float32Array(fireflyCount * 3);
+            const fireflySeeds = [];
+            for (let i = 0; i < fireflyCount; i++) {
+                const angle = (i / fireflyCount) * Math.PI * 2 + Math.random() * 0.6;
+                const radius = 0.72 + Math.random() * 0.75;
+                const baseX = Math.cos(angle) * radius;
+                const baseY = (Math.random() - 0.5) * 1.35;
+                const baseZ = Math.sin(angle) * radius;
+                fireflyPos[i * 3] = baseX;
+                fireflyPos[i * 3 + 1] = baseY;
+                fireflyPos[i * 3 + 2] = baseZ;
+                fireflySeeds.push({
+                    baseX,
+                    baseY,
+                    baseZ,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 1.1 + Math.random() * 1.1,
+                    drift: 0.14 + Math.random() * 0.14
+                });
+            }
+            const fireflyGeo = new THREE.BufferGeometry();
+            fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPos, 3));
+            const fireflyMat = new THREE.PointsMaterial({
+                color: isMine ? 0xfef08a : 0xfde68a,
+                size: isMine ? 0.13 : 0.1,
+                transparent: true,
+                opacity: 0.42,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+            g.add(fireflies);
+
             g.position.set(data.x ?? (Math.random() - 0.5) * 18, data.y ?? 1.5, data.z ?? (Math.random() - 0.5) * 18);
-            g.userData = { wishData: data, speed: 0.4 + Math.random() * 0.4, sway: Math.random() * Math.PI * 2 };
+            g.userData = Object.assign({}, g.userData, {
+                wishData: data,
+                speed: 0.4 + Math.random() * 0.4,
+                sway: Math.random() * Math.PI * 2,
+                isMine,
+                fireflies,
+                fireflySeeds
+            });
             scene.add(g);
             lanterns.push(g);
             lanternMeshes.push(body);
@@ -1032,408 +1269,686 @@
             { author: '겨울눈', text: '평온한 2027년 보내세요 ❄️', color: '#a78bfa', x: -8, y: 10, z: -3 }
         ].forEach(spawnLantern);
 
-        // ===== 입력 & 카메라 =====
-        const keys = {};
-        let camYaw = 0, camPitch = 0.25, camMode = 'default', camDist = 6.5;
-        let isDragging = false, lastX = 0, lastY = 0;
+        // 게시판 편지 로컬 저장소 (종합 모아보기 연동)
+        const notesStore = (() => {
+            try {
+                const parsed = JSON.parse(localStorage.getItem('wish_notes_v1') || 'null');
+                if (Array.isArray(parsed) && parsed.length) return parsed;
+            } catch (e) {}
+            return [
+                { author: '별빛여행자', text: '2027년 정미년에도 모두 웃음 가득한 한 해 되세요!', time: '방금 전' },
+                { author: '달토끼', text: '모닥불 앞에서 따뜻한 덕담 나누니 좋네요.', time: '5분 전' }
+            ];
+        })();
 
-        window.addEventListener('keydown', e => {
-            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
-            keys[e.code] = true;
-        });
-        window.addEventListener('keyup', e => { keys[e.code] = false; });
+        function saveNotesStore() {
+            try { localStorage.setItem('wish_notes_v1', JSON.stringify(notesStore.slice(0, 100))); } catch (e) {}
+        }
 
-        renderer.domElement.addEventListener('pointerdown', e => {
-            isDragging = true;
-            lastX = e.clientX;
-            lastY = e.clientY;
-        });
-        window.addEventListener('pointermove', e => {
-            if (!isDragging) return;
-            camYaw -= (e.clientX - lastX) * 0.005;
-            camPitch = Math.max(-0.2, Math.min(1.1, camPitch + (e.clientY - lastY) * 0.005));
-            lastX = e.clientX;
-            lastY = e.clientY;
-        });
-        window.addEventListener('pointerup', () => { isDragging = false; });
-        renderer.domElement.addEventListener('wheel', e => {
-            e.preventDefault();
-            camDist = Math.max(2.5, Math.min(18, camDist + e.deltaY * 0.006));
-        }, { passive: false });
+        function renderNotesSidebar() {
+            const listEl = document.getElementById('note-list');
+            if (!listEl) return;
+            listEl.innerHTML = notesStore.slice(0, 15).map(n => `
+                <div class="rounded-xl bg-slate-900/75 border border-white/10 p-2.5">
+                    <div class="flex items-center justify-between text-[10px] text-pink-200/80 mb-1">
+                        <span class="font-bold">${escapeHtml(n.author || '익명')}</span>
+                        <span>${escapeHtml(n.time || '')}</span>
+                    </div>
+                    <p class="text-xs text-slate-100 leading-relaxed break-words">${escapeHtml(n.text)}</p>
+                </div>
+            `).join('');
+        }
+        renderNotesSidebar();
 
-        // 풍등 클릭해서 소원 보기
-        const raycaster = new THREE.Raycaster();
-        const mouse = new THREE.Vector2();
-        renderer.domElement.addEventListener('click', e => {
-            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-            raycaster.setFromCamera(mouse, camera);
-            const hits = raycaster.intersectObjects(lanternMeshes);
-            if (hits.length > 0) {
-                const d = hits[0].object.userData.parentLantern.userData.wishData;
-                document.getElementById('modal-author').textContent = `🏮 ${d.author}`;
-                document.getElementById('modal-text').textContent = d.text;
-                const modal = document.getElementById('wish-modal');
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
+        const postNoteBtn = document.getElementById('post-note-btn');
+        if (postNoteBtn) {
+            postNoteBtn.addEventListener('click', () => {
+                const input = document.getElementById('note-input');
+                const text = (input ? input.value : '').trim();
+                if (!text) {
+                    showToast('편지 내용을 먼저 적어주세요!');
+                    return;
+                }
+                notesStore.unshift({
+                    author: myProfile.nickname,
+                    text,
+                    time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+                });
+                saveNotesStore();
+                if (input) input.value = '';
+                renderNotesSidebar();
+                showToast('💌 게시판에 편지를 붙였습니다!');
+            });
+        }
+
+        // 종합 모아보기 모달 로직
+        let archiveFilter = 'all';
+        function renderArchive() {
+            const listEl = document.getElementById('archive-list');
+            const countsEl = document.getElementById('archive-counts');
+            const q = (document.getElementById('archive-search')?.value || '').trim().toLowerCase();
+            if (!listEl) return;
+
+            const lanternItems = lanterns.map(l => {
+                const d = l.userData.wishData || {};
+                return {
+                    type: 'lantern',
+                    isMine: !!l.userData.isMine,
+                    author: d.author || '익명',
+                    text: d.text || '',
+                    color: d.color || '#fbbf24',
+                    ref: l
+                };
+            });
+
+            const mineCount = lanternItems.filter(x => x.isMine).length;
+            if (countsEl) {
+                countsEl.textContent = `풍등 ${lanternItems.length}개 (내 풍등 ${mineCount}) · 편지 ${notesStore.length}개`;
             }
-        });
-        document.getElementById('modal-close').onclick = () => {
-            const modal = document.getElementById('wish-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        };
 
-        // ===== UI 생성 & 이벤트 =====
-        function buildColorRow(id, colors, activeVal, onSelect) {
-            const wrapEl = document.getElementById(id);
-            wrapEl.innerHTML = '';
-            colors.forEach(c => {
-                const b = document.createElement('button');
-                b.className = 'w-6 h-6 rounded-full border-2 transition ' + (c === activeVal ? 'border-white scale-110' : 'border-transparent');
-                b.style.background = c;
-                b.onclick = () => {
-                    onSelect(c);
-                    buildColorRow(id, colors, c, onSelect);
-                };
-                wrapEl.appendChild(b);
-            });
-        }
+            const combined = [];
+            if (archiveFilter === 'all' || archiveFilter === 'lanterns') combined.push(...lanternItems);
+            if (archiveFilter === 'mine') combined.push(...lanternItems.filter(x => x.isMine));
+            if (archiveFilter === 'all' || archiveFilter === 'notes') {
+                notesStore.forEach(n => combined.push({
+                    type: 'note',
+                    isMine: false,
+                    author: n.author || '익명',
+                    text: n.text || '',
+                    time: n.time || ''
+                }));
+            }
 
-        function buildExprButtons() {
-            const wrapEl = document.getElementById('expr-buttons');
-            wrapEl.innerHTML = '';
-            Object.entries(EXPR_LABELS).forEach(([val, label]) => {
-                const b = document.createElement('button');
-                b.className = 'opt-btn rounded-lg px-2 py-1 text-[11px]';
-                b.dataset.key = 'expression';
-                b.dataset.val = val;
-                b.textContent = label;
-                b.onclick = () => {
-                    myProfile.expression = val;
-                    syncCharUI();
-                };
-                wrapEl.appendChild(b);
-            });
-        }
+            const filtered = q
+                ? combined.filter(it => it.author.toLowerCase().includes(q) || it.text.toLowerCase().includes(q))
+                : combined;
 
-        function buildHairStyleButtons() {
-            const wrapEl = document.getElementById('hair-styles');
-            if (!wrapEl) return;
-            wrapEl.innerHTML = '';
-            Object.entries(HAIR_STYLES).forEach(([val, label]) => {
-                const b = document.createElement('button');
-                b.className = 'opt-btn rounded-lg px-2 py-1 text-[11px]';
-                b.dataset.key = 'hairStyle';
-                b.dataset.val = val;
-                b.textContent = label;
-                b.onclick = () => {
-                    myProfile.hairStyle = val;
-                    syncCharUI();
-                };
-                wrapEl.appendChild(b);
-            });
-        }
+            if (!filtered.length) {
+                listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-8">표시할 기록이 없습니다.</div>';
+                return;
+            }
 
-        function syncCharUI() {
-            document.getElementById('nick-input').value = myProfile.nickname;
-            document.querySelectorAll('.opt-btn').forEach(b => {
-                const k = b.dataset.key;
-                const v = b.dataset.val;
-                if (k && v !== undefined) {
-                    b.classList.toggle('active', myProfile[k] === v);
+            listEl.innerHTML = filtered.map((it, idx) => {
+                const badge = it.type === 'lantern'
+                    ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-300/30">${it.isMine ? '⭐ 내 풍등' : '🏮 풍등'}</span>`
+                    : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-300/30">💌 편지</span>`;
+                return `
+                    <div data-archive-idx="${idx}" class="archive-item rounded-xl bg-slate-900/80 border border-white/10 p-3 ${it.type === 'lantern' ? 'cursor-pointer hover:border-amber-300/50' : ''}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <div class="flex items-center gap-1.5">
+                                ${badge}
+                                <span class="text-xs font-bold text-slate-100">${escapeHtml(it.author)}</span>
+                            </div>
+                            <span class="text-[10px] text-slate-400">${escapeHtml(it.time || '')}</span>
+                        </div>
+                        <p class="text-xs text-slate-200 leading-relaxed break-words">${escapeHtml(it.text)}</p>
+                    </div>
+                `;
+            }).join('');
+
+            listEl.querySelectorAll('.archive-item').forEach(el => {
+                const item = filtered[Number(el.dataset.archiveIdx)];
+                if (item && item.type === 'lantern') {
+                    el.addEventListener('click', () => {
+                        document.getElementById('archive-modal').classList.add('hidden');
+                        document.getElementById('archive-modal').classList.remove('flex');
+                        document.getElementById('modal-author').textContent = `🏮 ${item.author}`;
+                        const mineBadge = document.getElementById('modal-mine-badge');
+                        if (mineBadge) mineBadge.classList.toggle('hidden', !item.isMine);
+                        document.getElementById('modal-text').textContent = item.text;
+                        const modal = document.getElementById('wish-modal');
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                    });
                 }
             });
-            updateExprPreview(myProfile.expression, myProfile.eyeStyle);
-            myRig.applyProfile(myProfile);
-            saveProfile();
         }
 
-        buildColorRow('lantern-colors', LANTERN_COLORS, selectedLanternColor, c => { selectedLanternColor = c; });
-        buildColorRow('skin-colors', SKIN_COLORS, myProfile.skin, c => { myProfile.skin = c; syncCharUI(); });
-        buildColorRow('cloth-colors', CLOTH_COLORS, myProfile.clothes, c => { myProfile.clothes = c; syncCharUI(); });
-        buildColorRow('hair-colors', HAIR_COLORS, myProfile.hair, c => { myProfile.hair = c; syncCharUI(); });
-        buildExprButtons();
-        buildHairStyleButtons();
-        document.querySelectorAll('.opt-btn[data-key="eyeStyle"]').forEach(b => {
-            b.onclick = () => {
-                myProfile.eyeStyle = b.dataset.val;
-                syncCharUI();
-            };
+        const archiveModal = document.getElementById('archive-modal');
+        document.getElementById('archive-btn')?.addEventListener('click', () => {
+            renderArchive();
+            archiveModal?.classList.remove('hidden');
+            archiveModal?.classList.add('flex');
+        });
+        document.getElementById('archive-close')?.addEventListener('click', () => {
+            archiveModal?.classList.add('hidden');
+            archiveModal?.classList.remove('flex');
+        });
+        document.getElementById('archive-search')?.addEventListener('input', renderArchive);
+        document.querySelectorAll('.archive-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.archive-tab').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                archiveFilter = btn.dataset.archive || 'all';
+                renderArchive();
+            });
         });
 
-        document.getElementById('nick-save-btn').onclick = () => {
-            const v = document.getElementById('nick-input').value.trim();
-            if (!v) return;
-            myProfile.nickname = v;
-            syncCharUI();
-            showToast('닉네임이 변경되었습니다!');
-        };
+        const modalCloseBtn = document.getElementById('modal-close');
+        if (modalCloseBtn) {
+            modalCloseBtn.addEventListener('click', () => {
+                const modal = document.getElementById('wish-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+        }
 
-        document.getElementById('random-char-btn').onclick = () => {
-            myProfile.skin = pick(SKIN_COLORS);
-            myProfile.hair = pick(HAIR_COLORS);
-            myProfile.hairStyle = pick(Object.keys(HAIR_STYLES));
-            myProfile.clothes = pick(CLOTH_COLORS);
-            myProfile.eyeStyle = pick(['default', 'shiny', 'puppy', 'droplet', 'dot', 'acorn', 'cat', 'half', 'arc', 'smilearc', 'moon', 'wink', 'heart', 'star', 'sparkle', 'flower', 'gem', 'round', 'line', 'sleepy']);
-            myProfile.expression = pick(Object.keys(EXPR_LABELS));
-            syncCharUI();
-            showToast('🎲 캐릭터를 랜덤으로 꾸몄어요!');
-        };
-
-        // 풍등 날리기
+        // 카메라 · 키보드 · 풍등 추적 상태
+        const keys = {};
+        let camMode = 'default';
+        let prevCamModeBeforeLantern = 'default';
+        let camYaw = 0;
+        let camPitch = 0.28;
+        let camDist = 7.5;
+        let trackedLantern = null;
+        let lanternTrackTimer = 0;
         let myLanternCount = 0;
-        document.getElementById('launch-btn').onclick = () => {
-            if (myLanternCount >= 5) return showToast('1인당 최대 5개까지 띄울 수 있어요.');
-            const text = document.getElementById('wish-input').value.trim();
-            if (!text) return showToast('소원을 입력해 주세요!');
-            spawnLantern({
+
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+            keys[e.code] = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // 드래그 시점 회전 & 풍등 클릭 소원 보기
+        let isDragging = false;
+        let dragMoved = false;
+        let lastPointerX = 0;
+        let lastPointerY = 0;
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            dragMoved = false;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - lastPointerX;
+            const dy = e.clientY - lastPointerY;
+            if (Math.hypot(dx, dy) > 4) dragMoved = true;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+            camYaw -= dx * 0.006;
+            camPitch = Math.max(-0.65, Math.min(1.15, camPitch + dy * 0.005));
+        });
+        window.addEventListener('wheel', (e) => {
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+            if (e.target.closest('#side-panel, #archive-modal, #wish-modal')) return;
+            e.preventDefault();
+            camDist = Math.max(2.6, Math.min(20, camDist + e.deltaY * 0.006));
+        }, { passive: false });
+
+        let pinchStartDist = 0;
+        let pinchStartCamDist = camDist;
+        renderer.domElement.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                pinchStartDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                pinchStartCamDist = camDist;
+            }
+        }, { passive: true });
+        renderer.domElement.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && pinchStartDist > 0) {
+                const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                const scale = pinchStartDist / dist;
+                camDist = Math.max(2.6, Math.min(20, pinchStartCamDist * scale));
+            }
+        }, { passive: true });
+        renderer.domElement.addEventListener('touchend', () => {
+            pinchStartDist = 0;
+        }, { passive: true });
+        window.addEventListener('pointerup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            if (dragMoved) return;
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(lanternMeshes, false);
+            if (hits.length > 0) {
+                const parentLantern = hits[0].object.userData?.parentLantern;
+                const d = parentLantern?.userData?.wishData;
+                if (d) {
+                    document.getElementById('modal-author').textContent = `🏮 ${d.author || '익명'}`;
+                    const mineBadge = document.getElementById('modal-mine-badge');
+                    if (mineBadge) mineBadge.classList.toggle('hidden', !parentLantern.userData.isMine);
+                    document.getElementById('modal-text').textContent = d.text || '';
+                    const modal = document.getElementById('wish-modal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+            }
+        });
+
+        // 카메라 모드 버튼 연결
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                camMode = btn.dataset.cam || 'default';
+                trackedLantern = null;
+                lanternTrackTimer = 0;
+            });
+        });
+        document.getElementById('front-cam-btn')?.addEventListener('click', () => {
+            camMode = camMode === 'front' ? 'default' : 'front';
+            showToast(camMode === 'front' ? '😊 앞모습 카메라' : '🚶 기본 카메라');
+        });
+
+        // 풍등 색상 선택 & 발사
+        const colorWrap = document.getElementById('lantern-colors');
+        if (colorWrap) {
+            LANTERN_COLORS.forEach((hex, idx) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = `w-6 h-6 rounded-full border-2 ${idx === 0 ? 'border-white scale-110' : 'border-transparent'}`;
+                b.style.backgroundColor = hex;
+                b.addEventListener('click', () => {
+                    selectedLanternColor = hex;
+                    colorWrap.querySelectorAll('button').forEach(x => x.classList.remove('border-white', 'scale-110'));
+                    b.classList.add('border-white', 'scale-110');
+                });
+                colorWrap.appendChild(b);
+            });
+        }
+
+        document.getElementById('launch-btn')?.addEventListener('click', () => {
+            if (myLanternCount >= 5) {
+                showToast('1인당 최대 5개까지 풍등을 날릴 수 있어요!');
+                return;
+            }
+            const input = document.getElementById('wish-input');
+            const text = (input?.value || '').trim();
+            if (!text) {
+                showToast('소원 내용을 먼저 적어주세요!');
+                return;
+            }
+            const data = {
                 author: myProfile.nickname,
                 text,
                 color: selectedLanternColor,
-                x: myRig.root.position.x + (Math.random() - 0.5),
-                y: 2.0,
-                z: myRig.root.position.z + (Math.random() - 0.5)
-            });
-            myLanternCount++;
-            document.getElementById('my-lantern-count').textContent = `${myLanternCount} / 5`;
-            document.getElementById('wish-input').value = '';
-            showToast('🏮 소원 풍등이 하늘로 떠올랐어요!');
-        };
+                x: myRig.root.position.x + (Math.random() - 0.5) * 2,
+                y: 1.6,
+                z: myRig.root.position.z + (Math.random() - 0.5) * 2,
+                isMine: true
+            };
+            spawnLantern(data);
+            myLanternCount += 1;
+            const countEl = document.getElementById('my-lantern-count');
+            if (countEl) countEl.textContent = `${myLanternCount} / 5`;
+            if (input) input.value = '';
 
-        // 편지 붙이기
-        document.getElementById('post-note-btn').onclick = () => {
-            const text = document.getElementById('note-input').value.trim();
-            if (!text) return showToast('편지 내용을 입력해 주세요!');
-            const list = document.getElementById('note-list');
-            const card = document.createElement('div');
-            card.className = 'bg-slate-900/75 border border-pink-400/30 rounded-xl p-2.5 text-xs';
-            card.innerHTML = `<div class="text-[11px] font-bold text-pink-300 mb-0.5">${escapeHtml(myProfile.nickname)}</div><div class="text-slate-100 break-words">${escapeHtml(text)}</div>`;
-            list.prepend(card);
-            document.getElementById('note-input').value = '';
-            showToast('💌 게시판에 편지를 붙였어요!');
-        };
+            trackedLantern = lanterns[lanterns.length - 1] || null;
+            if (trackedLantern) {
+                prevCamModeBeforeLantern = camMode === 'lantern' ? 'default' : camMode;
+                camMode = 'lantern';
+                lanternTrackTimer = 5.5;
+            }
+            showToast('✨ 소원 풍등이 밤하늘로 떠올랐어요!');
+        });
 
         // 탭 전환
         document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.onclick = () => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.tab;
                 document.querySelectorAll('.tab-btn').forEach(b => {
                     b.classList.remove('text-amber-300', 'border-amber-400');
                     b.classList.add('text-slate-300', 'border-transparent');
                 });
                 btn.classList.add('text-amber-300', 'border-amber-400');
+                btn.classList.remove('text-slate-300', 'border-transparent');
                 document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
-                document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
-            };
+                document.getElementById(`tab-${target}`)?.classList.remove('hidden');
+            });
         });
 
-        // 카메라 모드
-        document.querySelectorAll('.cam-btn').forEach(btn => {
-            btn.onclick = () => {
-                camMode = btn.dataset.cam;
-                document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b === btn));
-            };
+        // 캐릭터 UI 초기화 & 동기화
+        function syncCharUI() {
+            const nickInput = document.getElementById('nick-input');
+            if (nickInput) nickInput.value = myProfile.nickname;
+            updateExprPreview(myProfile.expression, myProfile.eyeStyle);
+            document.querySelectorAll('.opt-btn').forEach(b => {
+                const k = b.dataset.key;
+                const v = b.dataset.val;
+                b.classList.toggle('active', myProfile[k] === v);
+            });
+            myRig.applyProfile(myProfile);
+            saveProfile();
+        }
+
+        const exprWrap = document.getElementById('expr-buttons');
+        if (exprWrap) {
+            Object.entries(EXPR_LABELS).forEach(([key, label]) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'opt-btn rounded-lg px-2 py-1 text-[11px]';
+                b.dataset.key = 'expression';
+                b.dataset.val = key;
+                b.textContent = label;
+                exprWrap.appendChild(b);
+            });
+        }
+
+        const hairWrap = document.getElementById('hair-styles');
+        if (hairWrap) {
+            Object.entries(HAIR_STYLES).forEach(([key, label]) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'opt-btn rounded-lg px-2 py-1 text-[11px]';
+                b.dataset.key = 'hairStyle';
+                b.dataset.val = key;
+                b.textContent = label;
+                hairWrap.appendChild(b);
+            });
+        }
+
+        function buildSwatchGroup(containerId, colors, key) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            colors.forEach(hex => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'opt-btn w-6 h-6 rounded-full';
+                b.dataset.key = key;
+                b.dataset.val = hex;
+                b.style.backgroundColor = hex;
+                el.appendChild(b);
+            });
+        }
+        buildSwatchGroup('skin-colors', SKIN_COLORS, 'skin');
+        buildSwatchGroup('cloth-colors', CLOTH_COLORS, 'clothes');
+        buildSwatchGroup('hair-colors', HAIR_COLORS, 'hair');
+
+        document.addEventListener('click', (e) => {
+            const opt = e.target.closest('.opt-btn');
+            if (!opt) return;
+            const k = opt.dataset.key;
+            const v = opt.dataset.val;
+            if (k && v) {
+                myProfile[k] = v;
+                syncCharUI();
+            }
         });
-        document.getElementById('front-cam-btn').onclick = () => {
-            camMode = camMode === 'front' ? 'default' : 'front';
-            showToast(camMode === 'front' ? '😊 앞모습 확대 보기!' : '기본 시점으로 돌아왔어요.');
-        };
 
-        // UI 접기
-        document.getElementById('toggle-ui-btn').onclick = () => {
-            const p = document.getElementById('side-panel');
-            p.classList.toggle('hidden');
-            document.getElementById('toggle-ui-btn').textContent = p.classList.contains('hidden') ? 'UI 펼치기' : 'UI 접기';
-        };
+        document.getElementById('nick-save-btn')?.addEventListener('click', () => {
+            const val = (document.getElementById('nick-input')?.value || '').trim();
+            if (val) {
+                myProfile.nickname = val;
+                syncCharUI();
+                showToast('닉네임이 저장되었습니다!');
+            }
+        });
 
-        // 스크린샷
-        document.getElementById('shot-btn').onclick = () => {
+        document.getElementById('random-char-btn')?.addEventListener('click', () => {
+            myProfile.skin = pick(SKIN_COLORS);
+            myProfile.clothes = pick(CLOTH_COLORS);
+            myProfile.hair = pick(HAIR_COLORS);
+            myProfile.hairStyle = pick(Object.keys(HAIR_STYLES));
+            myProfile.expression = pick(Object.keys(EXPR_LABELS));
+            syncCharUI();
+            showToast('🎲 랜덤 캐릭터로 꾸몄어요!');
+        });
+
+        // 감정표현 애니메이션 상태
+        let activeEmote = 'stop';
+        document.querySelectorAll('.emote-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeEmote = btn.dataset.emote || 'stop';
+                document.querySelectorAll('.emote-btn').forEach(b => b.classList.remove('active'));
+                if (activeEmote !== 'stop') btn.classList.add('active');
+            });
+        });
+
+        // 상단 유틸 버튼
+        document.getElementById('toggle-ui-btn')?.addEventListener('click', (e) => {
+            const panel = document.getElementById('side-panel');
+            const hidden = panel?.classList.toggle('hidden');
+            e.currentTarget.textContent = hidden ? 'UI 펼치기' : 'UI 접기';
+        });
+        document.getElementById('shot-btn')?.addEventListener('click', () => {
             renderer.render(scene, camera);
             const a = document.createElement('a');
-            a.download = '2027-wish-plaza.png';
+            a.download = 'wish-plaza-2027.png';
             a.href = renderer.domElement.toDataURL('image/png');
             a.click();
-            showToast('📷 스크린샷을 저장했어요!');
-        };
-
-        // BGM (Tone.js)
-        let bgmOn = false, bgmLoop = null;
-        document.getElementById('bgm-btn').onclick = async () => {
-            try {
+            showToast('📷 스크린샷을 저장했습니다!');
+        });
+        let bgmOn = false;
+        let bgmLoop = null;
+        document.getElementById('bgm-btn')?.addEventListener('click', async (e) => {
+            if (typeof Tone === 'undefined') return;
+            if (!bgmOn) {
                 await Tone.start();
-                if (!bgmOn) {
-                    const synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'sine' }, envelope: { release: 1.5 } }).toDestination();
-                    synth.volume.value = -14;
-                    const notes = ['C4', 'E4', 'G4', 'B4', 'A4', 'G4', 'E4', 'D4'];
-                    let idx = 0;
-                    bgmLoop = new Tone.Loop(time => {
-                        synth.triggerAttackRelease(notes[idx % notes.length], '2n', time);
-                        idx++;
-                    }, '2n').start(0);
-                    Tone.Transport.start();
-                    bgmOn = true;
-                    document.getElementById('bgm-btn').textContent = '🔊 BGM';
-                } else {
-                    Tone.Transport.stop();
-                    bgmOn = false;
-                    document.getElementById('bgm-btn').textContent = '🔇 BGM';
-                }
-            } catch (e) {}
-        };
-
-        // 감정표현
-        let currentEmote = null, emoteTime = 0;
-        document.querySelectorAll('.emote-btn').forEach(b => {
-            b.onclick = () => {
-                const em = b.dataset.emote;
-                if (em === 'stop') {
-                    currentEmote = null;
-                    showToast('감정표현을 멈췄어요.');
-                } else {
-                    currentEmote = em;
-                    emoteTime = 0;
-                    showToast(`${b.textContent} 동작 중!`);
-                }
-            };
+                const synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.4, release: 1.6 }
+                }).toDestination();
+                synth.volume.value = -16;
+                const chords = [['C4', 'E4', 'G4'], ['A3', 'C4', 'E4'], ['F3', 'A3', 'C4'], ['G3', 'B3', 'D4']];
+                let idx = 0;
+                bgmLoop = new Tone.Loop((time) => {
+                    synth.triggerAttackRelease(chords[idx % chords.length], '2n', time);
+                    idx += 1;
+                }, '2n');
+                bgmLoop.start(0);
+                Tone.Transport.start();
+                bgmOn = true;
+                e.currentTarget.textContent = '🔊 BGM';
+            } else {
+                Tone.Transport.stop();
+                bgmLoop?.dispose();
+                bgmOn = false;
+                e.currentTarget.textContent = '🔇 BGM';
+            }
         });
 
-        // 반응형 리사이즈
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        // ===== 애니메이션 루프 =====
-        const clock = new THREE.Clock();
-        let walkTime = 0;
+        syncCharUI();
 
+        const clock = new THREE.Clock();
         function animate() {
             requestAnimationFrame(animate);
             const dt = Math.min(clock.getDelta(), 0.05);
             const t = clock.elapsedTime;
 
+            // 모닥불 불꽃 및 조명 흔들림 애니메이션
+            const flicker = Math.sin(t * 13) * 0.08 + Math.cos(t * 21) * 0.05;
+            flame.scale.set(1 + flicker * 0.9, 1 + Math.sin(t * 17) * 0.16, 1 - flicker * 0.7);
+            flame.rotation.y += dt * 2.4;
+            flame.rotation.z = Math.sin(t * 9) * 0.08;
+            innerFlame.scale.set(1 - flicker * 0.6, 1 + Math.cos(t * 19) * 0.14, 1 + flicker * 0.6);
+            innerFlame.rotation.y -= dt * 3.1;
+            fireLight.intensity = 2.6 + Math.sin(t * 15) * 0.45 + Math.cos(t * 23) * 0.2;
+
             // 이동 처리 (WASD / 방향키)
-            let mx = 0, mz = 0;
-            if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
-            if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
-            if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
-            if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
-
-            let isMoving = false;
-            if (mx !== 0 || mz !== 0) {
-                isMoving = true;
-                const len = Math.hypot(mx, mz);
-                mx /= len; mz /= len;
-                const speed = 4.2;
-                const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
-                const wx = mx * cosY + mz * sinY;
-                const wz = -mx * sinY + mz * cosY;
-                myRig.root.position.x = Math.max(-22, Math.min(22, myRig.root.position.x + wx * speed * dt));
-                myRig.root.position.z = Math.max(-22, Math.min(22, myRig.root.position.z + wz * speed * dt));
+            const speed = 5.2 * dt;
+            let moveX = 0;
+            let moveZ = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+            if (moveX !== 0 || moveZ !== 0) {
+                const len = Math.hypot(moveX, moveZ);
+                moveX /= len;
+                moveZ /= len;
+                const sinY = Math.sin(camYaw);
+                const cosY = Math.cos(camYaw);
+                const wx = moveX * cosY + moveZ * sinY;
+                const wz = -moveX * sinY + moveZ * cosY;
+                myRig.root.position.x = Math.max(-24, Math.min(24, myRig.root.position.x + wx * speed));
+                myRig.root.position.z = Math.max(-24, Math.min(24, myRig.root.position.z + wz * speed));
                 myRig.root.rotation.y = Math.atan2(wx, wz);
-                walkTime += dt * 10;
-            }
 
-            // 기본값 초기화
-            myRig.root.position.y = 0;
-            myRig.headGroup.position.set(0, 1.5, 0);
-            myRig.headGroup.rotation.set(0, 0, 0);
-            myRig.body.rotation.set(0, 0, 0);
-            myRig.leftArmPivot.rotation.set(0, 0, 0);
-            myRig.rightArmPivot.rotation.set(0, 0, 0);
-            myRig.leftLegPivot.rotation.set(0, 0, 0);
-            myRig.rightLegPivot.rotation.set(0, 0, 0);
+                // 이동 시 팔·다리 앞뒤 스윙
+                const walkSwing = Math.sin(t * 11) * 0.62;
+                myRig.leftLegPivot.rotation.x = walkSwing;
+                myRig.rightLegPivot.rotation.x = -walkSwing;
+                myRig.leftArmPivot.rotation.x = -walkSwing * 0.72;
+                myRig.rightArmPivot.rotation.x = walkSwing * 0.72;
+                myRig.leftArmPivot.rotation.z = 0;
+                myRig.rightArmPivot.rotation.z = 0;
+                myRig.body.position.y = 0.76 + Math.abs(Math.sin(t * 11)) * 0.04;
+                myRig.body.rotation.x = 0.06;
+                myRig.headGroup.position.set(0, 1.5, 0);
+                myRig.headGroup.rotation.set(0, 0, 0);
+            } else {
+                // 정지 상태일 때 감정표현(activeEmote) 애니메이션 적용
+                const lerpRate = Math.min(1, dt * 10);
+                const target = {
+                    bodyY: 0.76, bodyX: 0,
+                    headY: 1.5, headX: 0, headZ: 0,
+                    lArmX: 0, lArmZ: 0, rArmX: 0, rArmZ: 0,
+                    lLegX: 0, rLegX: 0, rootYOffset: 0
+                };
 
-            if (isMoving && !currentEmote) {
-                const swing = Math.sin(walkTime) * 0.6;
-                myRig.leftArmPivot.rotation.x = swing;
-                myRig.rightArmPivot.rotation.x = -swing;
-                myRig.leftLegPivot.rotation.x = -swing;
-                myRig.rightLegPivot.rotation.x = swing;
-            }
-
-            // 감정표현 애니메이션
-            if (currentEmote === 'pray') {
-                // 섬세한 기도 자세: 두 손을 가슴 앞으로 모아 합장하고 고개와 상체를 살짝 숙임
-                const breathe = Math.sin(t * 2.6) * 0.03;
-                myRig.body.rotation.x = 0.14 + breathe * 0.5;
-                myRig.headGroup.position.y = 1.46 + breathe * 0.3;
-                myRig.headGroup.rotation.x = 0.32 + breathe;
-                myRig.leftArmPivot.rotation.x = -1.28;
-                myRig.leftArmPivot.rotation.z = 0.48;
-                myRig.leftArmPivot.rotation.y = -0.32;
-                myRig.rightArmPivot.rotation.x = -1.28;
-                myRig.rightArmPivot.rotation.z = -0.48;
-                myRig.rightArmPivot.rotation.y = 0.32;
-                myRig.leftLegPivot.rotation.x = 0;
-                myRig.rightLegPivot.rotation.x = 0;
-            } else if (currentEmote === 'sit') {
-                // 바닥/벤치에 차분히 앉기
-                myRig.root.position.y = -0.26;
-                myRig.leftLegPivot.rotation.x = -1.45;
-                myRig.rightLegPivot.rotation.x = -1.45;
-                myRig.leftArmPivot.rotation.x = -0.35;
-                myRig.rightArmPivot.rotation.x = -0.35;
-            } else if (currentEmote === 'cheer' || currentEmote === 'dance') {
-                emoteTime += dt;
-                myRig.root.position.y = Math.abs(Math.sin(t * 8)) * 0.24;
-                myRig.leftArmPivot.rotation.z = -2.6;
-                myRig.rightArmPivot.rotation.z = 2.6;
-                if (currentEmote === 'dance') {
-                    myRig.root.rotation.y += dt * 3.8;
-                    myRig.body.rotation.z = Math.sin(t * 8) * 0.1;
+                if (activeEmote === 'pray') {
+                    // 두 팔을 가슴 앞으로 모아 합장 + 고개·상체 살짝 숙임
+                    const breathe = Math.sin(t * 2.4) * 0.03;
+                    target.bodyY = 0.73; target.bodyX = 0.14 + breathe;
+                    target.headY = 1.46; target.headX = 0.24 + breathe;
+                    target.lArmX = -1.18; target.lArmZ = -0.58;
+                    target.rArmX = -1.18; target.rArmZ = 0.58;
+                } else if (activeEmote === 'wave') {
+                    // 오른손을 바깥쪽 위로 들어 인사
+                    target.rArmX = -2.35;
+                    target.rArmZ = -0.52 + Math.sin(t * 10) * 0.28;
+                    target.lArmZ = 0.14;
+                    target.headZ = Math.sin(t * 5) * 0.08;
+                } else if (activeEmote === 'cheer') {
+                    // 양팔을 바깥쪽 위로 환호 + 리듬 바운스
+                    const bounce = Math.abs(Math.sin(t * 7)) * 0.16;
+                    target.rootYOffset = bounce;
+                    target.lArmX = -2.55; target.lArmZ = 0.42;
+                    target.rArmX = -2.55; target.rArmZ = -0.42;
+                    target.headX = -0.14;
+                } else if (activeEmote === 'sit') {
+                    target.bodyY = 0.52; target.bodyX = 0.08;
+                    target.headY = 1.24;
+                    target.lLegX = -1.35; target.rLegX = -1.35;
+                    target.lArmX = -0.35; target.rArmX = -0.35;
+                } else if (activeEmote === 'dance') {
+                    const sway = Math.sin(t * 6);
+                    target.rootYOffset = Math.abs(Math.cos(t * 6)) * 0.12;
+                    target.bodyX = sway * 0.14;
+                    target.headZ = -sway * 0.18;
+                    target.lArmX = -1.5 + sway * 0.7; target.lArmZ = 0.68;
+                    target.rArmX = -1.5 - sway * 0.7; target.rArmZ = -0.68;
+                    target.lLegX = sway * 0.45; target.rLegX = -sway * 0.45;
+                } else if (activeEmote === 'clap') {
+                    const clap = Math.sin(t * 14) * 0.22;
+                    target.lArmX = -1.05 + clap * 0.25; target.lArmZ = -0.62 - clap;
+                    target.rArmX = -1.05 + clap * 0.25; target.rArmZ = 0.62 + clap;
+                    target.headX = 0.1 + Math.abs(clap) * 0.2;
+                } else if (activeEmote === 'bow') {
+                    target.bodyY = 0.66; target.bodyX = 0.58;
+                    target.headY = 1.32; target.headX = 0.42;
+                    target.lArmX = 0.25; target.rArmX = 0.25;
+                } else if (activeEmote === 'stretch') {
+                    const s = 0.5 + 0.5 * Math.sin(t * 2.5);
+                    target.bodyY = 0.79; target.bodyX = -0.14 * s;
+                    target.headX = -0.25 * s;
+                    target.lArmX = -2.85; target.lArmZ = 0.22;
+                    target.rArmX = -2.85; target.rArmZ = -0.22;
+                } else if (activeEmote === 'jump') {
+                    const j = Math.max(0, Math.sin(t * 6.5));
+                    target.rootYOffset = j * 0.65;
+                    target.lArmX = -2.1 * j; target.lArmZ = 0.48 * j;
+                    target.rArmX = -2.1 * j; target.rArmZ = -0.48 * j;
+                    target.lLegX = 0.45 * j; target.rLegX = -0.35 * j;
                 }
-            } else if (currentEmote === 'wave') {
-                myRig.rightArmPivot.rotation.z = 2.4 + Math.sin(t * 12) * 0.45;
-                myRig.headGroup.rotation.z = Math.sin(t * 6) * 0.08;
-            } else if (currentEmote === 'clap') {
-                const c = Math.abs(Math.sin(t * 14)) * 0.26;
-                myRig.leftArmPivot.rotation.x = -1.35;
-                myRig.rightArmPivot.rotation.x = -1.35;
-                myRig.leftArmPivot.rotation.z = 0.32 + c;
-                myRig.rightArmPivot.rotation.z = -0.32 - c;
-            } else if (currentEmote === 'heart') {
-                myRig.leftArmPivot.rotation.z = -2.25;
-                myRig.rightArmPivot.rotation.z = 2.25;
-                myRig.leftArmPivot.rotation.x = -0.45;
-                myRig.rightArmPivot.rotation.x = -0.45;
-                myRig.headGroup.rotation.z = Math.sin(t * 3.5) * 0.1;
-            } else if (currentEmote === 'bow') {
-                const bowAmt = 0.48 + Math.sin(t * 2.4) * 0.14;
-                myRig.body.rotation.x = bowAmt;
-                myRig.headGroup.rotation.x = bowAmt * 0.65;
-                myRig.headGroup.position.set(0, 1.44, 0.12);
-                myRig.leftArmPivot.rotation.x = -0.5;
-                myRig.rightArmPivot.rotation.x = -0.5;
-            } else if (currentEmote === 'stretch') {
-                const st = Math.sin(t * 3.0) * 0.18;
-                myRig.leftArmPivot.rotation.z = -2.85 - st;
-                myRig.rightArmPivot.rotation.z = 2.85 + st;
-                myRig.headGroup.rotation.x = -0.18;
-            } else if (currentEmote === 'jump') {
-                myRig.root.position.y = Math.abs(Math.sin(t * 6.5)) * 0.62;
-                myRig.leftArmPivot.rotation.z = -1.9;
-                myRig.rightArmPivot.rotation.z = 1.9;
-                myRig.leftLegPivot.rotation.x = -0.25;
-                myRig.rightLegPivot.rotation.x = 0.25;
+
+                myRig.root.position.y = THREE.MathUtils.lerp(myRig.root.position.y, target.rootYOffset, lerpRate);
+                myRig.body.position.y = THREE.MathUtils.lerp(myRig.body.position.y, target.bodyY, lerpRate);
+                myRig.body.rotation.x = THREE.MathUtils.lerp(myRig.body.rotation.x, target.bodyX, lerpRate);
+                myRig.headGroup.position.y = THREE.MathUtils.lerp(myRig.headGroup.position.y, target.headY, lerpRate);
+                myRig.headGroup.rotation.x = THREE.MathUtils.lerp(myRig.headGroup.rotation.x, target.headX, lerpRate);
+                myRig.headGroup.rotation.z = THREE.MathUtils.lerp(myRig.headGroup.rotation.z, target.headZ, lerpRate);
+                myRig.leftArmPivot.rotation.x = THREE.MathUtils.lerp(myRig.leftArmPivot.rotation.x, target.lArmX, lerpRate);
+                myRig.leftArmPivot.rotation.z = THREE.MathUtils.lerp(myRig.leftArmPivot.rotation.z, target.lArmZ, lerpRate);
+                myRig.rightArmPivot.rotation.x = THREE.MathUtils.lerp(myRig.rightArmPivot.rotation.x, target.rArmX, lerpRate);
+                myRig.rightArmPivot.rotation.z = THREE.MathUtils.lerp(myRig.rightArmPivot.rotation.z, target.rArmZ, lerpRate);
+                myRig.leftLegPivot.rotation.x = THREE.MathUtils.lerp(myRig.leftLegPivot.rotation.x, target.lLegX, lerpRate);
+                myRig.rightLegPivot.rotation.x = THREE.MathUtils.lerp(myRig.rightLegPivot.rotation.x, target.rLegX, lerpRate);
             }
 
-            // 풍등 부유
-            lanterns.forEach(l => {
-                l.position.y += l.userData.speed * dt;
-                l.position.x += Math.sin(t + l.userData.sway) * 0.008;
-                if (l.position.y > 32) l.position.y = 2.5;
-            });
+            if (lanternTrackTimer > 0) {
+                lanternTrackTimer -= dt;
+                if (lanternTrackTimer <= 0 && camMode === 'lantern') {
+                    camMode = prevCamModeBeforeLantern || 'default';
+                    trackedLantern = null;
+                }
+            }
 
-            // 모닥불 일렁임
-            flame.scale.set(0.95 + Math.sin(t * 11) * 0.08, 0.9 + Math.sin(t * 12) * 0.18, 0.95 + Math.cos(t * 10) * 0.08);
-            innerFlame.scale.set(0.92 + Math.cos(t * 14) * 0.1, 0.88 + Math.sin(t * 15) * 0.2, 0.92 + Math.sin(t * 13) * 0.1);
-            fireLight.intensity = 2.6 + Math.sin(t * 10) * 0.4;
+            for (let i = lanterns.length - 1; i >= 0; i--) {
+                const l = lanterns[i];
+                const ud = l.userData;
+                l.position.y += (ud.speed || 0.5) * dt * 2.2;
+                l.position.x += Math.sin(t * 0.8 + (ud.sway || 0)) * dt * 0.25;
+                l.rotation.y += dt * 0.35;
+                if (ud.isMine && ud.mineRing) {
+                    const pulse = 1 + Math.sin(t * 6 + i) * 0.14;
+                    ud.mineRing.scale.set(pulse, pulse, 1);
+                }
+                if (ud.fireflies && Array.isArray(ud.fireflySeeds)) {
+                    const posAttr = ud.fireflies.geometry.getAttribute('position');
+                    for (let j = 0; j < ud.fireflySeeds.length; j++) {
+                        const sd = ud.fireflySeeds[j];
+                        const wave = t * sd.speed + sd.phase;
+                        posAttr.setXYZ(
+                            j,
+                            sd.baseX + Math.cos(wave) * sd.drift,
+                            sd.baseY + Math.sin(wave * 1.2) * sd.drift,
+                            sd.baseZ + Math.sin(wave * 0.9) * sd.drift
+                        );
+                    }
+                    posAttr.needsUpdate = true;
+                    // 높이 올라갈수록 은은하게 숨쉬듯 점멸
+                    const altitudeFade = THREE.MathUtils.clamp(1 - Math.max(0, l.position.y - 24) / 20, 0.12, 1);
+                    const twinkle = 0.26 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.6 + (ud.sway || 0)));
+                    ud.fireflies.material.opacity = twinkle * altitudeFade;
+                }
+
+                if (l.position.y > 42) {
+                    if (trackedLantern === l) {
+                        trackedLantern = null;
+                        camMode = prevCamModeBeforeLantern || 'default';
+                    }
+                    ud.fireflies?.geometry?.dispose();
+                    ud.fireflies?.material?.dispose();
+                    scene.remove(l);
+                    lanterns.splice(i, 1);
+                    const meshIdx = lanternMeshes.findIndex(m => m.userData && m.userData.parentLantern === l);
+                    if (meshIdx !== -1) lanternMeshes.splice(meshIdx, 1);
+                }
+            }
 
             // 카메라 위치
             const p = myRig.root.position;
-            if (camMode === 'front') {
+            myRig.root.visible = (camMode !== 'first');
+            if (camMode === 'lantern' && trackedLantern) {
+                const lp = trackedLantern.position;
+                const desiredCamPos = new THREE.Vector3(lp.x + 3.2, Math.max(2.6, lp.y - 1.2), lp.z + 4.6);
+                camera.position.lerp(desiredCamPos, Math.min(1, dt * 4.5));
+                camera.lookAt(lp.x, lp.y + 0.4, lp.z);
+            } else if (camMode === 'front') {
                 const f = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), myRig.root.rotation.y);
                 camera.position.set(p.x + f.x * 2.4, p.y + 1.65, p.z + f.z * 2.4);
                 camera.lookAt(p.x, p.y + 1.48, p.z);
@@ -1441,8 +1956,12 @@
                 camera.position.set(p.x, p.y + 1.8, p.z + 2.5);
                 camera.lookAt(p.x, p.y + 14, p.z - 12);
             } else if (camMode === 'first') {
+                const lookDist = 6;
+                const lx = p.x - Math.sin(camYaw) * Math.cos(camPitch) * lookDist;
+                const ly = p.y + 1.6 + Math.sin(camPitch) * lookDist;
+                const lz = p.z - Math.cos(camYaw) * Math.cos(camPitch) * lookDist;
                 camera.position.set(p.x, p.y + 1.6, p.z);
-                camera.lookAt(p.x - Math.sin(camYaw) * 5, p.y + 1.6, p.z - Math.cos(camYaw) * 5);
+                camera.lookAt(lx, ly, lz);
             } else if (camMode === 'fire') {
                 camera.position.set(5, 2.8, 5);
                 camera.lookAt(0, 0.8, 0);
@@ -1464,6 +1983,221 @@
         window.onload = function () {
             animate();
         };
+    </script>
+
+    <!-- Firebase 실시간 멀티플레이어 연동 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            addDoc,
+            collection,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA7iHu32jhbbbCRvHQ7MG5-A8YsmeOyFro",
+            authDomain: "new-year-wish-2027.firebaseapp.com",
+            projectId: "new-year-wish-2027",
+            storageBucket: "new-year-wish-2027.firebasestorage.app",
+            messagingSenderId: "829888196247",
+            appId: "1:829888196247:web:6238c052a2237a90b503d2"
+        };
+
+        const appId = "new-year-wish-2027";
+        const badgeEl = document.getElementById("online-badge");
+        const otherPlayers = new Map();
+        const seenLanternIds = new Set();
+
+        function setBadge(text, ok = true) {
+            if (!badgeEl) return;
+            badgeEl.textContent = text;
+            badgeEl.className = ok
+                ? "text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full px-2 py-0.5 font-medium"
+                : "text-[11px] bg-rose-500/20 text-rose-200 border border-rose-400/30 rounded-full px-2 py-0.5 font-medium";
+        }
+
+        async function initRealtime() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+
+                const cred = await signInAnonymously(auth);
+                const user = cred.user;
+                if (!user) return;
+                const uid = user.uid;
+
+                const playersCol = collection(db, "artifacts", appId, "public", "data", "players");
+                const lanternsCol = collection(db, "artifacts", appId, "public", "data", "lanterns");
+                const notesCol = collection(db, "artifacts", appId, "public", "data", "notes");
+
+                // 1) 내 위치/프로필 주기적 업로드
+                const syncMyPresence = async () => {
+                    try {
+                        if (typeof myRig === "undefined" || typeof myProfile === "undefined") return;
+                        await setDoc(doc(db, "artifacts", appId, "public", "data", "players", uid), {
+                            uid,
+                            nickname: myProfile.nickname,
+                            skin: myProfile.skin,
+                            hair: myProfile.hair,
+                            hairStyle: myProfile.hairStyle,
+                            clothes: myProfile.clothes,
+                            eyeStyle: myProfile.eyeStyle,
+                            expression: myProfile.expression,
+                            x: Number(myRig.root.position.x.toFixed(2)),
+                            y: Number(myRig.root.position.y.toFixed(2)),
+                            z: Number(myRig.root.position.z.toFixed(2)),
+                            ry: Number(myRig.root.rotation.y.toFixed(2)),
+                            updatedAt: Date.now()
+                        }, { merge: true });
+                    } catch (e) {
+                        console.debug("presence sync skipped", e);
+                    }
+                };
+                await syncMyPresence();
+                setInterval(syncMyPresence, 1800);
+
+                // 2) 다른 접속자 실시간 수신
+                onSnapshot(playersCol, (snap) => {
+                    const now = Date.now();
+                    let activeCount = 1;
+                    const aliveIds = new Set();
+
+                    snap.forEach((docSnap) => {
+                        const d = docSnap.data();
+                        if (!d || docSnap.id === uid) return;
+                        if (now - (d.updatedAt || 0) > 60000) return;
+
+                        activeCount += 1;
+                        aliveIds.add(docSnap.id);
+
+                        if (!otherPlayers.has(docSnap.id) && typeof createCharacter === "function" && typeof scene !== "undefined") {
+                            const rig = createCharacter(d);
+                            rig.root.position.set(d.x || 0, d.y || 0, d.z || 0);
+                            rig.root.rotation.y = d.ry || 0;
+                            scene.add(rig.root);
+                            otherPlayers.set(docSnap.id, { rig, lastSig: "" });
+                        }
+
+                        const entry = otherPlayers.get(docSnap.id);
+                        if (entry) {
+                            entry.rig.root.position.set(d.x || 0, d.y || 0, d.z || 0);
+                            entry.rig.root.rotation.y = d.ry || 0;
+                            const sig = `${d.nickname}|${d.skin}|${d.hair}|${d.hairStyle}|${d.clothes}|${d.eyeStyle}|${d.expression}`;
+                            if (entry.lastSig !== sig) {
+                                entry.rig.applyProfile(d);
+                                entry.lastSig = sig;
+                            }
+                        }
+                    });
+
+                    for (const [id, entry] of otherPlayers.entries()) {
+                        if (!aliveIds.has(id)) {
+                            scene.remove(entry.rig.root);
+                            otherPlayers.delete(id);
+                        }
+                    }
+
+                    setBadge(`접속 ${activeCount}명`, true);
+                }, (err) => {
+                    console.debug("players listener error", err);
+                    setBadge("연결 오류", false);
+                });
+
+                // 3) 풍등 실시간 공유
+                let initialLanternLoad = true;
+                onSnapshot(lanternsCol, (snap) => {
+                    snap.docChanges().forEach((change) => {
+                        if (change.type !== "added") return;
+                        if (seenLanternIds.has(change.doc.id)) return;
+                        seenLanternIds.add(change.doc.id);
+
+                        const d = change.doc.data();
+                        if (!d) return;
+                        // 내가 방금 로컬에서 띄운 풍등은 중복 생성 방지
+                        if (!initialLanternLoad && d.uid === uid) return;
+
+                        if (typeof spawnLantern === "function") {
+                            spawnLantern({
+                                author: d.author || "익명",
+                                text: d.text || "",
+                                color: d.color || "#fbbf24",
+                                x: d.x ?? (Math.random() - 0.5) * 14,
+                                y: initialLanternLoad ? (5 + Math.random() * 8) : 1.6,
+                                z: d.z ?? (Math.random() - 0.5) * 14,
+                                isMine: d.uid === uid
+                            });
+                        }
+                    });
+                    initialLanternLoad = false;
+                }, (err) => {
+                    console.debug("lanterns listener error", err);
+                });
+
+                // 내가 풍등을 날릴 때 Firestore에 업로드
+                const launchBtn = document.getElementById("launch-btn");
+                if (launchBtn) {
+                    launchBtn.addEventListener("click", () => {
+                        const txt = (document.getElementById("wish-input")?.value || "").trim();
+                        if (!txt) return;
+                        addDoc(lanternsCol, {
+                            uid,
+                            author: myProfile.nickname,
+                            text: txt,
+                            color: selectedLanternColor || "#fbbf24",
+                            x: Number(myRig.root.position.x.toFixed(2)),
+                            z: Number(myRig.root.position.z.toFixed(2)),
+                            createdAt: Date.now()
+                        }).catch((e) => console.debug("lantern save error", e));
+                    }, true);
+                }
+
+                // 4) 편지 게시판 실시간 공유
+                onSnapshot(notesCol, (snap) => {
+                    const list = [];
+                    snap.forEach((docSnap) => {
+                        const d = docSnap.data();
+                        if (d) list.push(d);
+                    });
+                    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    if (list.length && Array.isArray(notesStore)) {
+                        notesStore.length = 0;
+                        list.slice(0, 100).forEach((item) => notesStore.push({
+                            author: item.author || "익명",
+                            text: item.text || "",
+                            time: item.time || ""
+                        }));
+                        if (typeof renderNotesSidebar === "function") renderNotesSidebar();
+                    }
+                }, (err) => {
+                    console.debug("notes listener error", err);
+                });
+
+                const postNoteBtn = document.getElementById("post-note-btn");
+                if (postNoteBtn) {
+                    postNoteBtn.addEventListener("click", () => {
+                        const txt = (document.getElementById("note-input")?.value || "").trim();
+                        if (!txt) return;
+                        addDoc(notesCol, {
+                            uid,
+                            author: myProfile.nickname,
+                            text: txt,
+                            time: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+                            createdAt: Date.now()
+                        }).catch((e) => console.debug("note save error", e));
+                    }, true);
+                }
+            } catch (err) {
+                console.debug("Firebase init error", err);
+                setBadge("오프라인", false);
+            }
+        }
+
+        initRealtime();
     </script>
 </body>
 </html>
