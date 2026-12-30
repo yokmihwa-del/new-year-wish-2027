@@ -1591,6 +1591,7 @@
 
             const targetPos = new THREE.Vector3();
             const targetLook = new THREE.Vector3(myRig.root.position.x, 1.35, myRig.root.position.z);
+            myRig.root.visible = (camMode !== 'fpv' || lanternTrackTimer > 0);
             if (lanternTrackTimer > 0 && lanternTrackTarget) {
                 lanternTrackTimer -= dt;
                 targetLook.copy(lanternTrackTarget.position);
