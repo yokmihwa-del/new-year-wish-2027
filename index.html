@@ -117,6 +117,13 @@
 
             <!-- 탭 3: 캐릭터 -->
             <div id="tab-char" class="tab-content hidden space-y-3">
+                <div>
+                    <div class="text-[11px] text-slate-300 mb-1">내 닉네임 (캐릭터 위 실시간 표시)</div>
+                    <div class="flex gap-1.5">
+                        <input id="char-nick" type="text" maxlength="12" placeholder="닉네임 입력" class="flex-1 min-w-0 bg-slate-900/80 border border-white/15 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-amber-400" />
+                        <button id="btn-random-nick" class="glass-btn rounded-xl px-2.5 py-1.5 text-[11px] text-amber-300 whitespace-nowrap">🎲 랜덤</button>
+                    </div>
+                </div>
                 <button id="btn-random-char" class="w-full glass-btn rounded-xl py-1.5 text-xs font-semibold text-amber-300">🎲 랜덤 꾸미기</button>
                 <div>
                     <div class="text-[11px] text-slate-300 mb-1">피부색</div>
@@ -274,6 +281,41 @@
             toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
         }
 
+        // 오른쪽 패널 열기 / 닫기 & 탭 전환
+        const sidePanel = document.getElementById('side-panel');
+        const btnOpenPanel = document.getElementById('btn-open-panel');
+        function setPanelOpen(open) {
+            if (open) {
+                sidePanel.classList.remove('translate-x-[115%]');
+                btnOpenPanel.classList.add('hidden');
+            } else {
+                sidePanel.classList.add('translate-x-[115%]');
+                btnOpenPanel.classList.remove('hidden');
+            }
+        }
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active-chip', b.dataset.tab === tabName));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('hidden', c.id !== `tab-${tabName}`));
+        }
+        document.getElementById('btn-close-panel').onclick = () => setPanelOpen(false);
+        btnOpenPanel.onclick = () => setPanelOpen(true);
+        document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+        document.getElementById('btn-archive').onclick = () => {
+            renderLists();
+            document.getElementById('archive-modal').classList.remove('hidden');
+        };
+        document.getElementById('close-archive').onclick = () => document.getElementById('archive-modal').classList.add('hidden');
+
+        document.querySelectorAll('.cam-btn').forEach(b => {
+            b.onclick = () => {
+                camMode = b.dataset.cam;
+                lanternTrackTimer = 0;
+                document.querySelectorAll('.cam-btn').forEach(x => x.classList.remove('active-chip'));
+                b.classList.add('active-chip');
+            };
+        });
+
         let currentChannel = '1';
         let activeEmote = null;
         let emoteTime = 0;
@@ -293,7 +335,16 @@
         const bugReportsStore = [];
         const ADMIN_PW = '2027';
 
+        const RANDOM_NICK_ADJ = ['반짝이는', '따뜻한', '행복한', '달빛', '별빛', '소원비는', '눈송이', '포근한', '신나는', '귀여운', '빛나는', '고요한'];
+        const RANDOM_NICK_NOUN = ['토끼', '여우', '고양이', '강아지', '다람쥐', '부엉이', '고래', '펭귄', '곰돌이', '새해별', '풍등', '구름'];
+        function makeRandomNick() {
+            const a = RANDOM_NICK_ADJ[Math.floor(Math.random() * RANDOM_NICK_ADJ.length)];
+            const n = RANDOM_NICK_NOUN[Math.floor(Math.random() * RANDOM_NICK_NOUN.length)];
+            return `${a}${n}`.slice(0, 12);
+        }
+
         const profile = {
+            nick: makeRandomNick(),
             skin: '#ffdfbf',
             outfit: '#e11d48',
             hair: '#1e1b18',
@@ -302,7 +353,7 @@
         };
 
         // =========================
-        // Three.js 장면 구성 (전체 밝기 상향)
+        // Three.js 장면 구성
         // =========================
         const container = document.getElementById('canvas-container');
         const scene = new THREE.Scene();
@@ -318,7 +369,6 @@
         renderer.shadowMap.enabled = true;
         container.appendChild(renderer.domElement);
 
-        // 밝고 따뜻한 조명
         const hemi = new THREE.HemisphereLight(0xc7dcff, 0x3b4d70, 1.35);
         scene.add(hemi);
         const moonLight = new THREE.DirectionalLight(0xeef4ff, 1.25);
@@ -343,7 +393,7 @@
         starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
         scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.38, transparent: true, opacity: 0.92 })));
 
-        // 바닥 (은은한 겨울 눈빛/돌바닥)
+        // 바닥
         const ground = new THREE.Mesh(
             new THREE.CircleGeometry(48, 64),
             new THREE.MeshStandardMaterial({ color: 0x26385e, roughness: 0.9 })
@@ -400,7 +450,7 @@
             scene.add(b);
         }
 
-        // 소원 게시판 (클릭 가능!)
+        // 소원 게시판 (클릭 가능)
         const boardGroup = new THREE.Group();
         boardGroup.position.set(-4.8, 0, -4.6);
         boardGroup.rotation.y = 0.65;
@@ -495,7 +545,6 @@
             glow.position.y = -0.32;
             group.add(glow);
 
-            // 반딧불 입자 14개
             const fireflies = [];
             for (let i = 0; i < 14; i++) {
                 const dot = new THREE.Mesh(
@@ -522,7 +571,6 @@
             return group;
         }
 
-        // 기본 배경 풍등 몇 개 띄우기
         [
             { id: 'l-1', nick: '달빛', text: '2027년 모두 건강하고 행복한 한 해 되세요!', color: '#fbbf24', time: '방금 전' },
             { id: 'l-2', nick: '별똥별', text: '원하는 목표 꼭 이루는 한 해가 되길!', color: '#fb923c', time: '방금 전' },
@@ -533,7 +581,7 @@
         });
 
         // =========================
-        // 캐릭터 (20종 표정 확실한 차이 + 24종 헤어)
+        // 캐릭터 (20종 표정 + 24종 헤어 + 닉네임)
         // =========================
         const HAIR_STYLES = [
             ['short', '숏컷'], ['bob', '단발'], ['long', '긴머리'], ['hime', '히메컷'],
@@ -665,6 +713,62 @@
             return tex;
         }
 
+        function createNameSprite(nick) {
+            const c = document.createElement('canvas');
+            c.width = 320; c.height = 72;
+            const ctx = c.getContext('2d');
+            const label = (nick || '익명').slice(0, 12);
+            ctx.font = 'bold 30px Pretendard, system-ui, sans-serif';
+            const tw = Math.min(280, ctx.measureText(label).width + 36);
+            const x = (320 - tw) / 2;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(x, 12, tw, 48, 24);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fef3c7';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, 160, 37);
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+            const sp = new THREE.Sprite(mat);
+            sp.scale.set(1.85, 0.42, 1);
+            sp.position.set(0, 1.72, 0);
+            sp.renderOrder = 10;
+            return sp;
+        }
+
+        function updateNameSprite(sprite, nick) {
+            if (!sprite) return;
+            const c = document.createElement('canvas');
+            c.width = 320; c.height = 72;
+            const ctx = c.getContext('2d');
+            const label = (nick || '익명').slice(0, 12);
+            ctx.font = 'bold 30px Pretendard, system-ui, sans-serif';
+            const tw = Math.min(280, ctx.measureText(label).width + 36);
+            const x = (320 - tw) / 2;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(x, 12, tw, 48, 24);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fef3c7';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, 160, 37);
+            const nextTex = new THREE.CanvasTexture(c);
+            nextTex.needsUpdate = true;
+            sprite.material.map?.dispose();
+            sprite.material.map = nextTex;
+            sprite.material.needsUpdate = true;
+        }
+
         function createCharacterRig(p) {
             const root = new THREE.Group();
             const body = new THREE.Group(); body.position.y = 0.66; root.add(body);
@@ -761,8 +865,10 @@
                 body.add(pivot); return pivot;
             };
             const legL = makeLeg(-0.15), legR = makeLeg(0.15);
+            const nameSprite = createNameSprite(p.nick || '익명');
+            head.add(nameSprite);
 
-            return { root, body, head, armL, armR, legL, legR, skinMat, outfitMat, hairMat, facePlane, buildHair };
+            return { root, body, head, armL, armR, legL, legR, skinMat, outfitMat, hairMat, facePlane, nameSprite, buildHair };
         }
 
         const myRig = createCharacterRig(profile);
@@ -777,38 +883,32 @@
             myRig.facePlane.material.map?.dispose();
             myRig.facePlane.material.map = drawFaceCanvas(profile.face);
             myRig.facePlane.material.needsUpdate = true;
+            updateNameSprite(myRig.nameSprite, profile.nick);
         }
 
-        // =========================
-        // UI 제어 (패널, 탭, 리스트, 상세/수정 모달)
-        // =========================
-        const sidePanel = document.getElementById('side-panel');
-        const btnOpenPanel = document.getElementById('btn-open-panel');
-        function setPanelOpen(open) {
-            if (open) {
-                sidePanel.classList.remove('translate-x-[120%]');
-                btnOpenPanel.classList.add('hidden');
-            } else {
-                sidePanel.classList.add('translate-x-[120%]');
-                btnOpenPanel.classList.remove('hidden');
-            }
-        }
-        document.getElementById('btn-close-panel').onclick = () => setPanelOpen(false);
-        btnOpenPanel.onclick = () => setPanelOpen(true);
+        const charNickInput = document.getElementById('char-nick');
+        const wishNickInput = document.getElementById('wish-nick');
+        const noteNickInput = document.getElementById('note-nick');
+        charNickInput.value = profile.nick;
+        wishNickInput.value = profile.nick;
+        noteNickInput.value = profile.nick;
 
-        function switchTab(tabName) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active-chip', b.dataset.tab === tabName));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('hidden', c.id !== `tab-${tabName}`));
-        }
-        document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
-
-        document.querySelectorAll('.cam-btn').forEach(b => {
-            b.onclick = () => {
-                camMode = b.dataset.cam;
-                document.querySelectorAll('.cam-btn').forEach(x => x.classList.toggle('active-chip', x === b));
-                myRig.root.visible = (camMode !== 'fpv');
-            };
-        });
+        charNickInput.oninput = (e) => {
+            profile.nick = e.target.value.trim() || '익명';
+            wishNickInput.value = profile.nick;
+            noteNickInput.value = profile.nick;
+            updateNameSprite(myRig.nameSprite, profile.nick);
+            syncMyPlayer(true);
+        };
+        document.getElementById('btn-random-nick').onclick = () => {
+            profile.nick = makeRandomNick();
+            charNickInput.value = profile.nick;
+            wishNickInput.value = profile.nick;
+            noteNickInput.value = profile.nick;
+            updateNameSprite(myRig.nameSprite, profile.nick);
+            syncMyPlayer(true);
+            showToast(`🎲 닉네임이 '${profile.nick}'(으)로 변경됐어요!`);
+        };
 
         document.querySelectorAll('.emote-btn').forEach(b => {
             b.onclick = () => {
@@ -821,7 +921,6 @@
         document.getElementById('server-select').onchange = (e) => {
             currentChannel = e.target.value;
             showToast(`${currentChannel}광장으로 이동했습니다.`);
-            // 다른 광장 캐릭터 숨기기/표시 갱신
             remotePlayers.forEach((rp) => {
                 rp.rig.root.visible = (rp.channel === currentChannel);
             });
@@ -893,7 +992,7 @@
 
         // 풍등 날리기
         document.getElementById('btn-launch').onclick = async () => {
-            const nick = document.getElementById('wish-nick').value.trim() || '익명';
+            const nick = wishNickInput.value.trim() || '익명';
             const text = document.getElementById('wish-text').value.trim();
             if (!text) return showToast('소원 내용을 적어주세요!');
             const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
@@ -922,7 +1021,7 @@
 
         // 편지 작성
         document.getElementById('btn-post-note').onclick = async () => {
-            const nick = document.getElementById('note-nick').value.trim() || '익명';
+            const nick = noteNickInput.value.trim() || '익명';
             const text = document.getElementById('note-text').value.trim();
             if (!text) return showToast('편지 내용을 적어주세요!');
             const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
@@ -974,7 +1073,7 @@
                 const b = document.createElement('button');
                 b.className = 'w-6 h-6 rounded-full border-2 border-white/25 hover:scale-110 transition';
                 b.style.background = col;
-                b.onclick = () => { profile[key] = col; applyProfile(); };
+                b.onclick = () => { profile[key] = col; applyProfile(); syncMyPlayer(true); };
                 wrap.appendChild(b);
             });
         };
@@ -990,6 +1089,7 @@
             b.onclick = () => {
                 profile.hairStyle = id;
                 applyProfile();
+                syncMyPlayer(true);
                 hsWrap.querySelectorAll('.hair-btn').forEach(x => x.classList.remove('active-chip'));
                 b.classList.add('active-chip');
             };
@@ -1004,6 +1104,7 @@
             b.onclick = () => {
                 profile.face = idx;
                 applyProfile();
+                syncMyPlayer(true);
                 fsWrap.querySelectorAll('.face-btn').forEach(x => x.classList.remove('active-chip'));
                 b.classList.add('active-chip');
             };
@@ -1017,15 +1118,14 @@
             profile.hairStyle = HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)][0];
             profile.face = Math.floor(Math.random() * FACE_LABELS.length);
             applyProfile();
-            showToast('🎲 랜덤 캐릭터로 변신했어요!');
+            syncMyPlayer(true);
         };
 
-        // 모아보기 모달
-        document.getElementById('btn-archive').onclick = () => { renderLists(); document.getElementById('archive-modal').classList.remove('hidden'); };
-        document.getElementById('close-archive').onclick = () => document.getElementById('archive-modal').classList.add('hidden');
-
-        // 스샷(스크린샷) 저장 기능
+        // 스샷(스크린샷) 저장 기능 — 전체 메뉴 잠시 숨김 후 깔끔하게 촬영
         document.getElementById('btn-shot').onclick = () => {
+            const uiEls = [...document.querySelectorAll('body > div, body > aside')].filter(el => el.id !== 'canvas-container' && el.id !== 'toast');
+            const prevHidden = uiEls.map(el => el.style.visibility);
+            uiEls.forEach(el => { el.style.visibility = 'hidden'; });
             try {
                 renderer.render(scene, camera);
                 const dataUrl = renderer.domElement.toDataURL('image/png');
@@ -1036,10 +1136,14 @@
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
-                showToast('📸 스크린샷을 저장했습니다!');
+                showToast('📸 메뉴 없이 깔끔한 스크린샷을 저장했습니다!');
             } catch (err) {
                 console.warn('스크린샷 저장 실패:', err);
                 showToast('스크린샷 저장에 실패했습니다.');
+            } finally {
+                setTimeout(() => {
+                    uiEls.forEach((el, i) => { el.style.visibility = prevHidden[i]; });
+                }, 180);
             }
         };
 
@@ -1113,7 +1217,6 @@
 
         async function initMultiplayer() {
             if (!auth || !db) return;
-            // 미리보기(iframe/about:srcdoc) 환경에서는 Firestore 재연결 폭주 방지
             if (location.protocol === 'about:' || location.protocol === 'blob:' || location.hostname === '') {
                 netStatusEl.textContent = '미리보기 모드';
                 return;
@@ -1126,7 +1229,6 @@
                 netStatusEl.classList.add('text-emerald-300');
                 syncMyPlayer(true);
 
-                // 1) 실시간 플레이어
                 onSnapshot(collection(db, 'players'), (snap) => {
                     const now = Date.now();
                     const activeIds = new Set();
@@ -1167,12 +1269,12 @@
                                 rp.rig.facePlane.material.map?.dispose();
                                 rp.rig.facePlane.material.map = drawFaceCanvas(d.profile.face || 0);
                                 rp.rig.facePlane.material.needsUpdate = true;
+                                updateNameSprite(rp.rig.nameSprite, d.profile.nick || '익명');
                             }
                         }
                         rp.rig.root.visible = (rp.channel === currentChannel);
                     });
 
-                    // 나간 유저 제거
                     remotePlayers.forEach((rp, id) => {
                         if (!activeIds.has(id)) {
                             scene.remove(rp.rig.root);
@@ -1186,7 +1288,6 @@
                     netStatusEl.textContent = '오프라인 모드';
                 });
 
-                // 2) 실시간 풍등
                 onSnapshot(query(collection(db, 'lanterns'), orderBy('createdAt', 'desc'), limit(40)), (snap) => {
                     const list = [];
                     snap.forEach((docSnap) => {
@@ -1206,7 +1307,6 @@
                     console.warn('풍등 동기화 중단:', err.message);
                 });
 
-                // 3) 실시간 편지
                 onSnapshot(query(collection(db, 'notes'), orderBy('createdAt', 'desc'), limit(50)), (snap) => {
                     const list = [];
                     snap.forEach((docSnap) => {
@@ -1221,7 +1321,6 @@
                     console.warn('편지 동기화 중단:', err.message);
                 });
 
-                // 5초마다 생존 신호 전송
                 setInterval(() => syncMyPlayer(true), 5000);
                 window.addEventListener('beforeunload', () => {
                     if (myUid && db) deleteDoc(doc(db, 'players', myUid)).catch(() => {});
@@ -1234,7 +1333,7 @@
         initMultiplayer();
 
         // =========================
-        // BGM (Web Audio API 9종 - 부드럽고 리얼한 자연음)
+        // BGM (Web Audio API 9종)
         // =========================
         let audioCtx = null, bgmGain = null, bgmTimer = null, bgmNoise = null, bgmLfo = null, bgmOn = false;
         const BGM_PATTERNS = {
@@ -1357,7 +1456,6 @@
             camDist = Math.max(4.5, Math.min(22, camDist + e.deltaY * 0.01));
         }, { passive: true });
 
-        // 모바일 두 손가락 핀치 줌 지원
         let pinchDist = 0;
         renderer.domElement.addEventListener('touchstart', (e) => {
             if (e.touches.length === 2) {
@@ -1417,7 +1515,6 @@
                 const len = Math.hypot(dx, dz) || 1;
                 myRig.root.position.x = Math.max(-18, Math.min(18, myRig.root.position.x + (dx / len) * 4.2 * dt));
                 myRig.root.position.z = Math.max(-18, Math.min(18, myRig.root.position.z + (dz / len) * 4.2 * dt));
-                // 중앙 모닥불 충돌 방지
                 const fireDist = Math.hypot(myRig.root.position.x, myRig.root.position.z);
                 if (fireDist < 1.35) {
                     const push = 1.35 / (fireDist || 0.001);
@@ -1456,17 +1553,16 @@
                     myRig.armR.rotation.z = 1.45 + Math.sin(emoteTime * 8) * 0.45;
                 }
                 else if (activeEmote === 'bow') {
-                    // 꾸벅꾸벅 졸기: 천천히 고개가 떨궈졌다가 깜짝 들리는 주기
                     const cyc = (emoteTime * 0.85) % 1;
                     let nod = 0;
                     if (cyc < 0.72) {
                         const p = cyc / 0.72;
-                        nod = p * p * 0.62; // 점점 무거워지며 떨어짐
+                        nod = p * p * 0.62;
                     } else if (cyc < 0.86) {
                         const p = (cyc - 0.72) / 0.14;
-                        nod = 0.62 * (1 - p); // 깜짝 놀라 번쩍 들림
+                        nod = 0.62 * (1 - p);
                     } else {
-                        nod = 0.04 * Math.sin(((cyc - 0.86) / 0.14) * Math.PI); // 미세하게 흔들리며 진정
+                        nod = 0.04 * Math.sin(((cyc - 0.86) / 0.14) * Math.PI);
                     }
                     myRig.body.rotation.x = nod * 0.28;
                     myRig.head.rotation.x = nod * 1.1;
@@ -1524,7 +1620,6 @@
             currentLook.lerp(targetLook, 0.1);
             camera.lookAt(currentLook);
 
-            // 다른 플레이어 부드러운 보간
             remotePlayers.forEach((rp) => {
                 if (!rp.rig.root.visible) return;
                 const dx = rp.targetX - rp.rig.root.position.x;
