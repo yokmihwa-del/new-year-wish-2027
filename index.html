@@ -56,6 +56,7 @@
         <!-- 오른쪽: 유틸리티 -->
         <div class="glass rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 pointer-events-auto shadow-lg">
             <button id="btn-open-panel" class="hidden glass-btn rounded-xl px-2.5 py-1 text-[11px] font-bold text-amber-300 whitespace-nowrap">✨ 풍등 · 꾸미기 열기</button>
+            <button id="btn-shot" class="glass-btn rounded-xl px-2 py-1 text-[11px] whitespace-nowrap" title="화면 스크린샷 저장">📸 스샷</button>
             <button id="btn-archive" class="glass-btn rounded-xl px-2 py-1 text-[11px] whitespace-nowrap">📚 모아보기</button>
             <button id="btn-bug" class="glass-btn rounded-xl px-2 py-1 text-[11px] whitespace-nowrap">🛠️ 문의</button>
             <div class="flex items-center gap-1 bg-slate-800/70 border border-white/10 rounded-xl px-2 py-0.5">
@@ -222,6 +223,38 @@
 
     <script type="module">
         import * as THREE from 'three';
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+        import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+        import {
+            getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
+            onSnapshot, query, orderBy, limit, serverTimestamp
+        } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+        // =========================
+        // Firebase 실시간 멀티플레이어 설정
+        // =========================
+        const firebaseConfig = {
+            apiKey: "AIzaSyA7iHu32jhbbbCRvHQ7MG5-A8YsmeOyFro",
+            authDomain: "new-year-wish-2027.firebaseapp.com",
+            projectId: "new-year-wish-2027",
+            storageBucket: "new-year-wish-2027.firebasestorage.app",
+            messagingSenderId: "829888196247",
+            appId: "1:829888196247:web:6238c052a2237a90b503d2"
+        };
+
+        let db = null, auth = null, myUid = null;
+        let onlineEnabled = false;
+        const remotePlayers = new Map();
+        const spawnedLanternIds = new Set();
+        const netStatusEl = document.getElementById('net-status');
+
+        try {
+            const fbApp = initializeApp(firebaseConfig);
+            auth = getAuth(fbApp);
+            db = getFirestore(fbApp);
+        } catch (err) {
+            console.warn('Firebase 초기화 생략(오프라인/미리보기):', err);
+        }
 
         // =========================
         // 기본 유틸 & 상태
@@ -279,7 +312,7 @@
         const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 220);
         camera.position.set(0, 5.2, 11.5);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
@@ -788,6 +821,11 @@
         document.getElementById('server-select').onchange = (e) => {
             currentChannel = e.target.value;
             showToast(`${currentChannel}광장으로 이동했습니다.`);
+            // 다른 광장 캐릭터 숨기기/표시 갱신
+            remotePlayers.forEach((rp) => {
+                rp.rig.root.visible = (rp.channel === currentChannel);
+            });
+            syncMyPlayer(true);
         };
 
         // 상세 보기 / 수정 모달
@@ -818,13 +856,21 @@
             btnToggleEdit.classList.add('hidden');
             btnSaveEdit.classList.remove('hidden');
         };
-        btnSaveEdit.onclick = () => {
+        btnSaveEdit.onclick = async () => {
             if (!editingRef) return;
             const nn = document.getElementById('edit-nick').value.trim() || '익명';
             const nt = document.getElementById('edit-text').value.trim();
             if (!nt) return showToast('내용을 입력해 주세요.');
             editingRef.item.nick = nn;
             editingRef.item.text = nt;
+            if (onlineEnabled && db && editingRef.item.id && !editingRef.item.id.startsWith('l-') && !editingRef.item.id.startsWith('n-')) {
+                try {
+                    const colName = editingRef.type === 'lantern' ? 'lanterns' : 'notes';
+                    await updateDoc(doc(db, colName, editingRef.item.id), { nick: nn, text: nt });
+                } catch (err) {
+                    console.warn('수정 동기화 실패:', err);
+                }
+            }
             renderLists();
             openDetailModal(editingRef.type, editingRef.item);
             showToast('수정되었습니다!');
@@ -846,13 +892,27 @@
         });
 
         // 풍등 날리기
-        document.getElementById('btn-launch').onclick = () => {
+        document.getElementById('btn-launch').onclick = async () => {
             const nick = document.getElementById('wish-nick').value.trim() || '익명';
             const text = document.getElementById('wish-text').value.trim();
             if (!text) return showToast('소원 내용을 적어주세요!');
-            const data = { id: 'l-' + Date.now(), nick, text, color: selectedLanternColor, time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) };
-            lanternsStore.unshift(data);
-            const mesh = spawnLanternMesh(data, { x: myRig.root.position.x, y: 1.8, z: myRig.root.position.z });
+            const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+            const localData = { id: 'l-' + Date.now(), nick, text, color: selectedLanternColor, time: timeStr, channel: currentChannel };
+            if (onlineEnabled && db) {
+                try {
+                    const ref = await addDoc(collection(db, 'lanterns'), {
+                        nick, text, color: selectedLanternColor, time: timeStr,
+                        channel: currentChannel, uid: myUid, createdAt: serverTimestamp(),
+                        x: myRig.root.position.x, z: myRig.root.position.z
+                    });
+                    localData.id = ref.id;
+                    spawnedLanternIds.add(ref.id);
+                } catch (err) {
+                    console.warn('풍등 저장 실패:', err);
+                }
+            }
+            lanternsStore.unshift(localData);
+            const mesh = spawnLanternMesh(localData, { x: myRig.root.position.x, y: 1.8, z: myRig.root.position.z });
             lanternTrackTarget = mesh;
             lanternTrackTimer = 4.2;
             document.getElementById('wish-text').value = '';
@@ -861,12 +921,23 @@
         };
 
         // 편지 작성
-        document.getElementById('btn-post-note').onclick = () => {
+        document.getElementById('btn-post-note').onclick = async () => {
             const nick = document.getElementById('note-nick').value.trim() || '익명';
             const text = document.getElementById('note-text').value.trim();
             if (!text) return showToast('편지 내용을 적어주세요!');
-            const data = { id: 'n-' + Date.now(), nick, text, time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), channel: currentChannel };
-            notesStore.unshift(data);
+            const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+            const localData = { id: 'n-' + Date.now(), nick, text, time: timeStr, channel: currentChannel };
+            if (onlineEnabled && db) {
+                try {
+                    const ref = await addDoc(collection(db, 'notes'), {
+                        nick, text, time: timeStr, channel: currentChannel, uid: myUid, createdAt: serverTimestamp()
+                    });
+                    localData.id = ref.id;
+                } catch (err) {
+                    console.warn('편지 저장 실패:', err);
+                }
+            }
+            notesStore.unshift(localData);
             document.getElementById('note-text').value = '';
             renderLists();
             showToast('💌 게시판에 편지를 붙였습니다!');
@@ -953,14 +1024,43 @@
         document.getElementById('btn-archive').onclick = () => { renderLists(); document.getElementById('archive-modal').classList.remove('hidden'); };
         document.getElementById('close-archive').onclick = () => document.getElementById('archive-modal').classList.add('hidden');
 
+        // 스샷(스크린샷) 저장 기능
+        document.getElementById('btn-shot').onclick = () => {
+            try {
+                renderer.render(scene, camera);
+                const dataUrl = renderer.domElement.toDataURL('image/png');
+                const a = document.createElement('a');
+                const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+                a.href = dataUrl;
+                a.download = `2027-wish-plaza-${stamp}.png`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showToast('📸 스크린샷을 저장했습니다!');
+            } catch (err) {
+                console.warn('스크린샷 저장 실패:', err);
+                showToast('스크린샷 저장에 실패했습니다.');
+            }
+        };
+
         // 버그 문의 모달
         document.getElementById('btn-bug').onclick = () => document.getElementById('bug-modal').classList.remove('hidden');
         document.getElementById('close-bug').onclick = () => document.getElementById('bug-modal').classList.add('hidden');
-        document.getElementById('btn-send-bug').onclick = () => {
+        document.getElementById('btn-send-bug').onclick = async () => {
             const nick = document.getElementById('bug-nick').value.trim() || '익명';
             const text = document.getElementById('bug-text').value.trim();
             if (!text) return showToast('문의 내용을 적어주세요.');
-            bugReportsStore.unshift({ nick, text, time: new Date().toLocaleTimeString('ko-KR') });
+            const timeStr = new Date().toLocaleTimeString('ko-KR');
+            if (onlineEnabled && db) {
+                try {
+                    await addDoc(collection(db, 'bugReports'), {
+                        nick, text, time: timeStr, channel: currentChannel, uid: myUid, createdAt: serverTimestamp()
+                    });
+                } catch (err) {
+                    console.warn('버그 문의 저장 실패:', err);
+                }
+            }
+            bugReportsStore.unshift({ nick, text, time: timeStr });
             document.getElementById('bug-text').value = '';
             showToast('🛠️ 버그 문의가 접수되었습니다!');
         };
@@ -969,10 +1069,169 @@
             if (pw !== ADMIN_PW) return showToast('비밀번호가 일치하지 않습니다.');
             const listEl = document.getElementById('bug-admin-list');
             listEl.classList.remove('hidden');
-            listEl.innerHTML = bugReportsStore.length
-                ? bugReportsStore.map(b => `<div class="glass-btn rounded-xl p-2"><div class="text-amber-300 font-semibold">${escapeHtml(b.nick)} (${escapeHtml(b.time)})</div><div class="text-slate-200">${escapeHtml(b.text)}</div></div>`).join('')
-                : '<div class="text-slate-400">접수된 문의가 없습니다.</div>';
+            if (onlineEnabled && db) {
+                onSnapshot(query(collection(db, 'bugReports'), orderBy('createdAt', 'desc'), limit(50)), (snap) => {
+                    const rows = snap.docs.map(d => d.data());
+                    listEl.innerHTML = rows.length
+                        ? rows.map(b => `<div class="glass-btn rounded-xl p-2"><div class="text-amber-300 font-semibold">${escapeHtml(b.nick)} (${escapeHtml(b.time || '')})</div><div class="text-slate-200">${escapeHtml(b.text)}</div></div>`).join('')
+                        : '<div class="text-slate-400">접수된 문의가 없습니다.</div>';
+                });
+            } else {
+                listEl.innerHTML = bugReportsStore.length
+                    ? bugReportsStore.map(b => `<div class="glass-btn rounded-xl p-2"><div class="text-amber-300 font-semibold">${escapeHtml(b.nick)} (${escapeHtml(b.time)})</div><div class="text-slate-200">${escapeHtml(b.text)}</div></div>`).join('')
+                    : '<div class="text-slate-400">접수된 문의가 없습니다.</div>';
+            }
         };
+
+        // =========================
+        // Firebase 실시간 동기화 시작
+        // =========================
+        let lastSyncTime = 0;
+        function syncMyPlayer(force = false) {
+            if (!onlineEnabled || !db || !myUid) return;
+            const now = Date.now();
+            if (!force && now - lastSyncTime < 220) return;
+            lastSyncTime = now;
+            setDoc(doc(db, 'players', myUid), {
+                x: Number(myRig.root.position.x.toFixed(2)),
+                z: Number(myRig.root.position.z.toFixed(2)),
+                ry: Number(myRig.root.rotation.y.toFixed(2)),
+                emote: activeEmote || null,
+                channel: currentChannel,
+                profile: { ...profile },
+                updatedAt: now
+            }, { merge: true }).catch(() => {});
+        }
+
+        function updateServerCounts(counts) {
+            const sel = document.getElementById('server-select');
+            if (!sel) return;
+            sel.options[0].textContent = `1광장 (${counts['1'] || 0}명)`;
+            sel.options[1].textContent = `2광장 (${counts['2'] || 0}명)`;
+            sel.options[2].textContent = `3광장 (${counts['3'] || 0}명)`;
+        }
+
+        async function initMultiplayer() {
+            if (!auth || !db) return;
+            // 미리보기(iframe/about:srcdoc) 환경에서는 Firestore 재연결 폭주 방지
+            if (location.protocol === 'about:' || location.protocol === 'blob:' || location.hostname === '') {
+                netStatusEl.textContent = '미리보기 모드';
+                return;
+            }
+            try {
+                const cred = await signInAnonymously(auth);
+                myUid = cred.user.uid;
+                onlineEnabled = true;
+                netStatusEl.textContent = '🟢 실시간 접속 중';
+                netStatusEl.classList.add('text-emerald-300');
+                syncMyPlayer(true);
+
+                // 1) 실시간 플레이어
+                onSnapshot(collection(db, 'players'), (snap) => {
+                    const now = Date.now();
+                    const activeIds = new Set();
+                    const counts = { '1': 0, '2': 0, '3': 0 };
+
+                    snap.forEach((docSnap) => {
+                        const id = docSnap.id;
+                        const d = docSnap.data();
+                        if (!d || now - (d.updatedAt || 0) > 60000) return;
+                        const ch = d.channel || '1';
+                        if (counts[ch] !== undefined) counts[ch]++;
+                        if (id === myUid) return;
+                        activeIds.add(id);
+
+                        let rp = remotePlayers.get(id);
+                        if (!rp) {
+                            const rig = createCharacterRig(d.profile || profile);
+                            rig.root.position.set(d.x || 0, 0, d.z || 0);
+                            scene.add(rig.root);
+                            rp = {
+                                rig, targetX: d.x || 0, targetZ: d.z || 0, targetRy: d.ry || 0,
+                                emote: d.emote || null, channel: ch, profileStr: JSON.stringify(d.profile || {})
+                            };
+                            remotePlayers.set(id, rp);
+                        } else {
+                            rp.targetX = d.x || 0;
+                            rp.targetZ = d.z || 0;
+                            rp.targetRy = d.ry || 0;
+                            rp.emote = d.emote || null;
+                            rp.channel = ch;
+                            const nextProfStr = JSON.stringify(d.profile || {});
+                            if (nextProfStr !== rp.profileStr && d.profile) {
+                                rp.profileStr = nextProfStr;
+                                rp.rig.skinMat.color.set(d.profile.skin || profile.skin);
+                                rp.rig.outfitMat.color.set(d.profile.outfit || profile.outfit);
+                                rp.rig.hairMat.color.set(d.profile.hair || profile.hair);
+                                rp.rig.buildHair(d.profile.hairStyle || 'bob');
+                                rp.rig.facePlane.material.map?.dispose();
+                                rp.rig.facePlane.material.map = drawFaceCanvas(d.profile.face || 0);
+                                rp.rig.facePlane.material.needsUpdate = true;
+                            }
+                        }
+                        rp.rig.root.visible = (rp.channel === currentChannel);
+                    });
+
+                    // 나간 유저 제거
+                    remotePlayers.forEach((rp, id) => {
+                        if (!activeIds.has(id)) {
+                            scene.remove(rp.rig.root);
+                            remotePlayers.delete(id);
+                        }
+                    });
+                    updateServerCounts(counts);
+                }, (err) => {
+                    console.warn('플레이어 동기화 중단:', err.message);
+                    onlineEnabled = false;
+                    netStatusEl.textContent = '오프라인 모드';
+                });
+
+                // 2) 실시간 풍등
+                onSnapshot(query(collection(db, 'lanterns'), orderBy('createdAt', 'desc'), limit(40)), (snap) => {
+                    const list = [];
+                    snap.forEach((docSnap) => {
+                        const d = { id: docSnap.id, ...docSnap.data() };
+                        list.push(d);
+                        if (!spawnedLanternIds.has(d.id)) {
+                            spawnedLanternIds.add(d.id);
+                            spawnLanternMesh(d, d.x !== undefined ? { x: d.x, y: 2.5 + Math.random() * 8, z: d.z } : null);
+                        }
+                    });
+                    if (list.length) {
+                        lanternsStore.length = 0;
+                        lanternsStore.push(...list);
+                        renderLists();
+                    }
+                }, (err) => {
+                    console.warn('풍등 동기화 중단:', err.message);
+                });
+
+                // 3) 실시간 편지
+                onSnapshot(query(collection(db, 'notes'), orderBy('createdAt', 'desc'), limit(50)), (snap) => {
+                    const list = [];
+                    snap.forEach((docSnap) => {
+                        list.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    if (list.length) {
+                        notesStore.length = 0;
+                        notesStore.push(...list);
+                        renderLists();
+                    }
+                }, (err) => {
+                    console.warn('편지 동기화 중단:', err.message);
+                });
+
+                // 5초마다 생존 신호 전송
+                setInterval(() => syncMyPlayer(true), 5000);
+                window.addEventListener('beforeunload', () => {
+                    if (myUid && db) deleteDoc(doc(db, 'players', myUid)).catch(() => {});
+                });
+            } catch (err) {
+                console.warn('실시간 연결 실패(오프라인 모드 유지):', err);
+                netStatusEl.textContent = '미리보기 모드';
+            }
+        }
+        initMultiplayer();
 
         // =========================
         // BGM (Web Audio API 9종 - 부드럽고 리얼한 자연음)
@@ -1264,6 +1523,30 @@
             camera.position.lerp(targetPos, 0.1);
             currentLook.lerp(targetLook, 0.1);
             camera.lookAt(currentLook);
+
+            // 다른 플레이어 부드러운 보간
+            remotePlayers.forEach((rp) => {
+                if (!rp.rig.root.visible) return;
+                const dx = rp.targetX - rp.rig.root.position.x;
+                const dz = rp.targetZ - rp.rig.root.position.z;
+                const dist = Math.hypot(dx, dz);
+                rp.rig.root.position.x += dx * 0.15;
+                rp.rig.root.position.z += dz * 0.15;
+                rp.rig.root.rotation.y = lerpAngle(rp.rig.root.rotation.y, rp.targetRy, 0.15);
+                if (dist > 0.04) {
+                    rp.rig.armL.rotation.x = Math.sin(t * 10) * 0.5;
+                    rp.rig.armR.rotation.x = -Math.sin(t * 10) * 0.5;
+                    rp.rig.legL.rotation.x = -Math.sin(t * 10) * 0.5;
+                    rp.rig.legR.rotation.x = Math.sin(t * 10) * 0.5;
+                } else {
+                    rp.rig.armL.rotation.x *= 0.85;
+                    rp.rig.armR.rotation.x *= 0.85;
+                    rp.rig.legL.rotation.x *= 0.85;
+                    rp.rig.legR.rotation.x *= 0.85;
+                }
+            });
+
+            if (moving) syncMyPlayer(false);
 
             renderer.render(scene, camera);
         }
