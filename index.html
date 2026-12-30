@@ -228,6 +228,11 @@
     <!-- 토스트 알림 -->
     <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden glass rounded-xl px-4 py-2 text-xs text-amber-200 shadow-xl pointer-events-none"></div>
 
+    <!-- 모바일 가상 조이스틱 -->
+    <div id="mobile-joy" class="md:hidden fixed bottom-16 left-4 z-20 w-24 h-24 rounded-full bg-slate-900/45 border border-white/25 backdrop-blur-sm touch-none flex items-center justify-center shadow-lg">
+        <div id="mobile-joy-knob" class="w-10 h-10 rounded-full bg-amber-400/80 border border-white/60 shadow-md pointer-events-none transition-transform duration-75"></div>
+    </div>
+
     <script type="module">
         import * as THREE from 'three';
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -565,7 +570,7 @@
             const startY = startPos ? startPos.y : 2.5 + Math.random() * 14;
             const startZ = startPos ? startPos.z : (Math.random() - 0.5) * 18;
             group.position.set(baseX, startY, startZ);
-            group.userData = { wishData, fireflies, baseX, speed: 0.55 + Math.random() * 0.35 };
+            group.userData = { wishData, fireflies, baseX, speed: 0.55 + Math.random() * 0.35, phase: Math.random() * Math.PI * 2 };
             scene.add(group);
             lanternMeshes.push(group);
             return group;
@@ -919,10 +924,10 @@
         });
 
         document.getElementById('server-select').onchange = (e) => {
-            currentChannel = e.target.value;
+            currentChannel = String(e.target.value);
             showToast(`${currentChannel}광장으로 이동했습니다.`);
             remotePlayers.forEach((rp) => {
-                rp.rig.root.visible = (rp.channel === currentChannel);
+                rp.rig.root.visible = (String(rp.channel) === currentChannel);
             });
             syncMyPlayer(true);
         };
@@ -1241,27 +1246,12 @@
                 onSnapshot(collection(db, 'players'), (snap) => {
                     const activeIds = new Set();
                     const counts = { '1': 0, '2': 0, '3': 0 };
-                    const nowMs = Date.now();
-                    // 내 문서의 serverTime과 내 PC 시계(nowMs) 차이를 구해 시계 오차 자동 보정
-                    let clockOffset = 0;
-                    snap.forEach((docSnap) => {
-                        if (docSnap.id === myUid) {
-                            const me = docSnap.data();
-                            if (me?.serverTime?.toMillis) {
-                                clockOffset = nowMs - me.serverTime.toMillis();
-                            }
-                        }
-                    });
 
                     snap.forEach((docSnap) => {
                         const id = docSnap.id;
                         const d = docSnap.data();
                         if (!d) return;
-                        // 보정된 시간 기준으로 5분 이내 접속자 모두 표시 (시계 오차 완벽 해결)
-                        const rawMs = d.serverTime?.toMillis ? d.serverTime.toMillis() : (d.updatedAt || 0);
-                        const adjNow = rawMs ? (nowMs - clockOffset) : nowMs;
-                        if (rawMs && (adjNow - rawMs) > 300000) return;
-                        const ch = d.channel || '1';
+                        const ch = String(d.channel || '1');
                         if (counts[ch] !== undefined) counts[ch]++;
                         if (id === myUid) return;
                         activeIds.add(id);
@@ -1295,7 +1285,7 @@
                                 updateNameSprite(rp.rig.nameSprite, d.profile.nick || '익명');
                             }
                         }
-                        rp.rig.root.visible = (rp.channel === currentChannel);
+                        rp.rig.root.visible = (String(rp.channel) === String(currentChannel));
                     });
 
                     remotePlayers.forEach((rp, id) => {
@@ -1447,7 +1437,58 @@
         });
         window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
+        // 모바일 가상 조이스틱 입력
+        let joyX = 0, joyZ = 0, joyActive = false, joyId = null;
+        const joyBase = document.getElementById('mobile-joy');
+        const joyKnob = document.getElementById('mobile-joy-knob');
+        function updateJoy(touch) {
+            const rect = joyBase.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const maxR = rect.width * 0.34;
+            let dx = touch.clientX - cx;
+            let dy = touch.clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) {
+                dx = (dx / dist) * maxR;
+                dy = (dy / dist) * maxR;
+            }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joyX = dx / maxR;
+            joyZ = dy / maxR;
+        }
+        if (joyBase) {
+            joyBase.addEventListener('touchstart', (e) => {
+                e.stopPropagation();
+                const t = e.changedTouches[0];
+                joyActive = true;
+                joyId = t.identifier;
+                updateJoy(t);
+            }, { passive: true });
+            joyBase.addEventListener('touchmove', (e) => {
+                e.stopPropagation();
+                if (!joyActive) return;
+                for (const t of e.changedTouches) {
+                    if (t.identifier === joyId) {
+                        updateJoy(t);
+                        break;
+                    }
+                }
+            }, { passive: true });
+            const resetJoy = (e) => {
+                e.stopPropagation();
+                joyActive = false;
+                joyId = null;
+                joyX = 0;
+                joyZ = 0;
+                joyKnob.style.transform = 'translate(0px, 0px)';
+            };
+            joyBase.addEventListener('touchend', resetJoy, { passive: true });
+            joyBase.addEventListener('touchcancel', resetJoy, { passive: true });
+        }
+
         let dragging = false, lastX = 0, lastY = 0, movedDist = 0;
+        let moveTarget = null;
         const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
         renderer.domElement.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; movedDist = 0; });
         window.addEventListener('pointermove', (e) => {
@@ -1472,7 +1513,17 @@
             if (hits.length > 0) {
                 let obj = hits[0].object;
                 while (obj.parent && !obj.userData?.wishData) obj = obj.parent;
-                if (obj.userData?.wishData) openDetailModal('lantern', obj.userData.wishData);
+                if (obj.userData?.wishData) return openDetailModal('lantern', obj.userData.wishData);
+            }
+            const gHits = raycaster.intersectObjects([ground, plazaDisc], false);
+            if (gHits.length > 0) {
+                const pt = gHits[0].point;
+                moveTarget = new THREE.Vector3(
+                    Math.max(-18, Math.min(18, pt.x)),
+                    0,
+                    Math.max(-18, Math.min(18, pt.z))
+                );
+                activeEmote = null;
             }
         });
         renderer.domElement.addEventListener('wheel', (e) => {
@@ -1491,6 +1542,9 @@
                 camDist = Math.max(4.5, Math.min(22, camDist - (nd - pinchDist) * 0.04));
                 pinchDist = nd;
             }
+        }, { passive: true });
+        renderer.domElement.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) pinchDist = 0;
         }, { passive: true });
 
         window.addEventListener('resize', () => {
@@ -1514,7 +1568,7 @@
 
             for (const l of lanternMeshes) {
                 l.position.y += l.userData.speed * dt;
-                l.position.x = l.userData.baseX + Math.sin(t * 0.6 + l.id) * 0.45;
+                l.position.x = l.userData.baseX + Math.sin(t * 0.6 + (l.userData.phase || 0)) * 0.45;
                 if (l.position.y > 28) l.position.y = 1.8;
                 if (camera.position.distanceTo(l.position) < 28) {
                     for (const dot of l.userData.fireflies) {
@@ -1529,8 +1583,15 @@
             if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
             if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
             if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
-            const moving = mx !== 0 || mz !== 0;
-            if (moving) {
+            if (joyActive) {
+                mx += joyX;
+                mz += joyZ;
+            }
+            const manualMoving = Math.hypot(mx, mz) > 0.08;
+            let moving = false;
+            if (manualMoving) {
+                moveTarget = null;
+                moving = true;
                 activeEmote = null;
                 const sinY = Math.sin(camYaw), cosY = Math.cos(camYaw);
                 const dx = mx * cosY + mz * sinY;
@@ -1549,6 +1610,31 @@
                 myRig.armL.rotation.x = Math.sin(t * 10) * 0.55; myRig.armR.rotation.x = -Math.sin(t * 10) * 0.55;
                 myRig.legL.rotation.x = -Math.sin(t * 10) * 0.55; myRig.legR.rotation.x = Math.sin(t * 10) * 0.55;
                 myRig.body.position.y = 0.66 + Math.abs(Math.sin(t * 10)) * 0.08;
+            } else if (moveTarget) {
+                const dx = moveTarget.x - myRig.root.position.x;
+                const dz = moveTarget.z - myRig.root.position.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist > 0.15) {
+                    moving = true;
+                    activeEmote = null;
+                    const step = Math.min(dist, 4.2 * dt);
+                    myRig.root.position.x = Math.max(-18, Math.min(18, myRig.root.position.x + (dx / dist) * step));
+                    myRig.root.position.z = Math.max(-18, Math.min(18, myRig.root.position.z + (dz / dist) * step));
+                    const fireDist = Math.hypot(myRig.root.position.x, myRig.root.position.z);
+                    if (fireDist < 1.35) {
+                        const push = 1.35 / (fireDist || 0.001);
+                        myRig.root.position.x *= push;
+                        myRig.root.position.z *= push;
+                        moveTarget = null;
+                    }
+                    const ang = Math.atan2(dx, dz);
+                    myRig.root.rotation.y = lerpAngle(myRig.root.rotation.y, ang, 0.18);
+                    myRig.armL.rotation.x = Math.sin(t * 10) * 0.55; myRig.armR.rotation.x = -Math.sin(t * 10) * 0.55;
+                    myRig.legL.rotation.x = -Math.sin(t * 10) * 0.55; myRig.legR.rotation.x = Math.sin(t * 10) * 0.55;
+                    myRig.body.position.y = 0.66 + Math.abs(Math.sin(t * 10)) * 0.08;
+                } else {
+                    moveTarget = null;
+                }
             } else if (activeEmote) {
                 emoteTime += dt;
                 if (activeEmote === 'wave') {
