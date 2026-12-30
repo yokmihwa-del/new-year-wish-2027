@@ -935,6 +935,14 @@
         const btnToggleEdit = document.getElementById('btn-toggle-edit');
         const btnSaveEdit = document.getElementById('btn-save-edit');
 
+        function canEditItem(item) {
+            if (!item) return false;
+            if (onlineEnabled && myUid) {
+                return item.uid === myUid;
+            }
+            return Boolean(item.isMine);
+        }
+
         function openDetailModal(type, item) {
             editingRef = { type, item };
             document.getElementById('wish-modal-title').textContent = type === 'lantern' ? '🏮 소원 풍등' : '💌 광장 편지';
@@ -942,12 +950,12 @@
             document.getElementById('wish-modal-meta').textContent = `작성자: ${item.nick || '익명'} · ${item.time || '방금 전'}`;
             wishView.classList.remove('hidden');
             wishEdit.classList.add('hidden');
-            btnToggleEdit.classList.remove('hidden');
+            btnToggleEdit.classList.toggle('hidden', !canEditItem(item));
             btnSaveEdit.classList.add('hidden');
             wishModal.classList.remove('hidden');
         }
         btnToggleEdit.onclick = () => {
-            if (!editingRef) return;
+            if (!editingRef || !canEditItem(editingRef.item)) return showToast('본인이 작성한 글만 수정할 수 있습니다.');
             document.getElementById('edit-nick').value = editingRef.item.nick || '';
             document.getElementById('edit-text').value = editingRef.item.text || '';
             wishView.classList.add('hidden');
@@ -956,7 +964,7 @@
             btnSaveEdit.classList.remove('hidden');
         };
         btnSaveEdit.onclick = async () => {
-            if (!editingRef) return;
+            if (!editingRef || !canEditItem(editingRef.item)) return showToast('본인이 작성한 글만 수정할 수 있습니다.');
             const nn = document.getElementById('edit-nick').value.trim() || '익명';
             const nt = document.getElementById('edit-text').value.trim();
             if (!nt) return showToast('내용을 입력해 주세요.');
@@ -996,7 +1004,7 @@
             const text = document.getElementById('wish-text').value.trim();
             if (!text) return showToast('소원 내용을 적어주세요!');
             const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-            const localData = { id: 'l-' + Date.now(), nick, text, color: selectedLanternColor, time: timeStr, channel: currentChannel };
+            const localData = { id: 'l-' + Date.now(), nick, text, color: selectedLanternColor, time: timeStr, channel: currentChannel, uid: myUid || null, isMine: true };
             if (onlineEnabled && db) {
                 try {
                     const ref = await addDoc(collection(db, 'lanterns'), {
@@ -1025,7 +1033,7 @@
             const text = document.getElementById('note-text').value.trim();
             if (!text) return showToast('편지 내용을 적어주세요!');
             const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-            const localData = { id: 'n-' + Date.now(), nick, text, time: timeStr, channel: currentChannel };
+            const localData = { id: 'n-' + Date.now(), nick, text, time: timeStr, channel: currentChannel, uid: myUid || null, isMine: true };
             if (onlineEnabled && db) {
                 try {
                     const ref = await addDoc(collection(db, 'notes'), {
