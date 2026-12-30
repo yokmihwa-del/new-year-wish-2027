@@ -1211,7 +1211,8 @@
                 emote: activeEmote || null,
                 channel: currentChannel,
                 profile: { ...profile },
-                updatedAt: now
+                updatedAt: now,
+                serverTime: serverTimestamp()
             }, { merge: true }).catch(() => {});
         }
 
@@ -1238,14 +1239,16 @@
                 syncMyPlayer(true);
 
                 onSnapshot(collection(db, 'players'), (snap) => {
-                    const now = Date.now();
                     const activeIds = new Set();
                     const counts = { '1': 0, '2': 0, '3': 0 };
 
                     snap.forEach((docSnap) => {
                         const id = docSnap.id;
                         const d = docSnap.data();
-                        if (!d || now - (d.updatedAt || 0) > 60000) return;
+                        if (!d) return;
+                        // 기기 시계 오차와 무관하게 서버 시간 기준으로 120초 이내 접속자 표시
+                        const lastMs = d.serverTime?.toMillis ? d.serverTime.toMillis() : (d.updatedAt || 0);
+                        if (lastMs && Date.now() - lastMs > 120000) return;
                         const ch = d.channel || '1';
                         if (counts[ch] !== undefined) counts[ch]++;
                         if (id === myUid) return;
