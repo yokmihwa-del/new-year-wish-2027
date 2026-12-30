@@ -1241,14 +1241,26 @@
                 onSnapshot(collection(db, 'players'), (snap) => {
                     const activeIds = new Set();
                     const counts = { '1': 0, '2': 0, '3': 0 };
+                    const nowMs = Date.now();
+                    // 내 문서의 serverTime과 내 PC 시계(nowMs) 차이를 구해 시계 오차 자동 보정
+                    let clockOffset = 0;
+                    snap.forEach((docSnap) => {
+                        if (docSnap.id === myUid) {
+                            const me = docSnap.data();
+                            if (me?.serverTime?.toMillis) {
+                                clockOffset = nowMs - me.serverTime.toMillis();
+                            }
+                        }
+                    });
 
                     snap.forEach((docSnap) => {
                         const id = docSnap.id;
                         const d = docSnap.data();
                         if (!d) return;
-                        // 기기 시계 오차와 무관하게 서버 시간 기준으로 120초 이내 접속자 표시
-                        const lastMs = d.serverTime?.toMillis ? d.serverTime.toMillis() : (d.updatedAt || 0);
-                        if (lastMs && Date.now() - lastMs > 120000) return;
+                        // 보정된 시간 기준으로 5분 이내 접속자 모두 표시 (시계 오차 완벽 해결)
+                        const rawMs = d.serverTime?.toMillis ? d.serverTime.toMillis() : (d.updatedAt || 0);
+                        const adjNow = rawMs ? (nowMs - clockOffset) : nowMs;
+                        if (rawMs && (adjNow - rawMs) > 300000) return;
                         const ch = d.channel || '1';
                         if (counts[ch] !== undefined) counts[ch]++;
                         if (id === myUid) return;
@@ -1299,7 +1311,7 @@
                     netStatusEl.textContent = '오프라인 모드';
                 });
 
-                onSnapshot(query(collection(db, 'lanterns'), orderBy('createdAt', 'desc'), limit(40)), (snap) => {
+                onSnapshot(query(collection(db, 'lanterns'), orderBy('createdAt', 'desc'), limit(500)), (snap) => {
                     const list = [];
                     snap.forEach((docSnap) => {
                         const d = { id: docSnap.id, ...docSnap.data() };
@@ -1318,7 +1330,7 @@
                     console.warn('풍등 동기화 중단:', err.message);
                 });
 
-                onSnapshot(query(collection(db, 'notes'), orderBy('createdAt', 'desc'), limit(50)), (snap) => {
+                onSnapshot(query(collection(db, 'notes'), orderBy('createdAt', 'desc'), limit(500)), (snap) => {
                     const list = [];
                     snap.forEach((docSnap) => {
                         list.push({ id: docSnap.id, ...docSnap.data() });
